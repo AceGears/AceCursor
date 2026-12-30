@@ -60,6 +60,7 @@ jobs:
           kill -0 $(cat pid) || { cat bench.txt; echo "The app exited on its own"; exit 1; }
           screencapture -x screen.png || true; sips -Z 1000 -s format jpeg -s formatOptions 60 screen.png --out s.jpg >/dev/null 2>&1 && echo "SHOT-BEGIN" && base64 -i s.jpg -b 200 && echo "SHOT-END"; kill $(cat pid); tail -5 bench.txt
       - name: Sprite sheets
+        if: startsWith(github.ref, 'refs/tags/v')
         run: mkdir -p dist && build/ace_tool sprites sprites && zip -qr dist/AceCursor-sprite-sheets.zip sprites
       - name: Disk image
         run: |
