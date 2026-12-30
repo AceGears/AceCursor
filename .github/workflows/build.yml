@@ -58,7 +58,7 @@ jobs:
         run: |
           (ACECURSOR_BENCH=1 build/AceCursor.app/Contents/MacOS/AceCursor > bench.txt 2>&1 & echo $! > pid); sleep 20
           kill -0 $(cat pid) || { cat bench.txt; echo "The app exited on its own"; exit 1; }
-          screencapture -x screen.png || true; kill $(cat pid); tail -5 bench.txt
+          screencapture -x screen.png || true; sips -Z 1000 -s format jpeg -s formatOptions 60 screen.png --out s.jpg >/dev/null 2>&1 && echo "SHOT-BEGIN" && base64 -i s.jpg -b 200 && echo "SHOT-END"; kill $(cat pid); tail -5 bench.txt
       - name: Disk image
         run: |
           codesign --force --deep -s - build/AceCursor.app; mkdir -p dist dmg; cp -R build/AceCursor.app dmg/; cp THIRD_PARTY.txt "dmg/Licenses.txt"; ln -s /Applications dmg/Applications
