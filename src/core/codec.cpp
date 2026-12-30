@@ -25,7 +25,7 @@
 
 namespace ace {
 static const char* RID[] = {"normal", "help", "working", "busy", "precision", "text", "pen", "unavailable", "size-ns", "size-we", "size-nwse", "size-nesw", "move", "link", "alternate", "location", "person"};
-static const char* RNAME[] = {"Normal select", "Help select", "Working in background", "Busy", "Precision select", "Text select", "Handwriting", "Unavailable", "Vertical resize", "Horizontal resize", "Diagonal resize 1", "Diagonal resize 2", "Move", "Link select", "Alternate select", "Location select", "Person select"};
+static const char* RNAME[] = {"Normal select", "Help select", "In background", "Busy", "Precision select", "Text select", "Handwriting", "Unavailable", "Vertical resize", "Horizontal resize", "Diagonal resize 1", "Diagonal resize 2", "Move", "Link select", "Alternate select", "Location select", "Person select"};
 const char* roleId(Role r) { return RID[(int)r]; }
 const char* roleName(Role r) { return RNAME[(int)r]; }
 

@@ -59,6 +59,8 @@ jobs:
           (ACECURSOR_BENCH=1 build/AceCursor.app/Contents/MacOS/AceCursor > bench.txt 2>&1 & echo $! > pid); sleep 20
           kill -0 $(cat pid) || { cat bench.txt; echo "The app exited on its own"; exit 1; }
           screencapture -x screen.png || true; sips -Z 1000 -s format jpeg -s formatOptions 60 screen.png --out s.jpg >/dev/null 2>&1 && echo "SHOT-BEGIN" && base64 -i s.jpg -b 200 && echo "SHOT-END"; kill $(cat pid); tail -5 bench.txt
+      - name: Sprite sheets
+        run: mkdir -p dist && build/ace_tool sprites sprites && zip -qr dist/AceCursor-sprite-sheets.zip sprites
       - name: Disk image
         run: |
           codesign --force --deep -s - build/AceCursor.app; mkdir -p dist dmg; cp -R build/AceCursor.app dmg/; cp THIRD_PARTY.txt "dmg/Licenses.txt"; ln -s /Applications dmg/Applications
@@ -73,4 +75,4 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { path: dist, merge-multiple: true }
       - env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.dmg --repo "$GITHUB_REPOSITORY" --draft --title "AceCursor $GITHUB_REF_NAME" --generate-notes
+        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.dmg dist/*.zip --repo "$GITHUB_REPOSITORY" --draft --title "AceCursor $GITHUB_REF_NAME" --generate-notes
