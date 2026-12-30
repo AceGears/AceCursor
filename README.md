@@ -19,4 +19,4 @@ cmake --build build --config Release
 
 Needs CMake 3.21 and Visual Studio 2022 or Xcode 15. Nothing else to install. To make the Windows app from Linux or macOS: `pip install ziglang`, then `tools/cross-windows.sh x86_64`.
 
-Pushing a tag like `v0.1.0` builds the installers and puts them in a draft release.
+Every push builds the installers: open the run under Actions and look for Artifacts. To publish, create a release on GitHub with a new tag like `v0.1.0`. The build adds the installers to it a few minutes later.

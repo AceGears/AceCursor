@@ -65,7 +65,7 @@ Before a release, also run the tests with `-fsanitize=address,undefined`. CI bui
 **By hand, on real computers, still to do:** two monitors with different scaling, moving between them, full-screen game, lock and unlock, sleep and wake, unplugging a monitor, permission prompts, a day of running, Windows 10, listening to every sound.
 
 ## Release
-Update the version in `CMakeLists.txt`, `app.rc`, `Info.plist.in`, `windows.nsi` and the Privacy page. Tag `vX.Y.Z`. CI makes a draft release. Signing needs an Apple Developer ID and a Windows certificate, neither set up yet.
+Update the version in `CMakeLists.txt`, `app.rc`, `Info.plist.in`, `windows.nsi` and the Privacy page. Create a GitHub release with the tag `vX.Y.Z`. CI builds and attaches the installers. Signing needs an Apple Developer ID and a Windows certificate, neither set up yet.
 
 ## Roadmap
 1. Hand testing above, and fixes.

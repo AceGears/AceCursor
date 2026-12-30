@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>AceCursor cat playground</title>
+<meta name="claude:search" content="A playable preview of the AceCursor desktop companion. Drag a finger or move the mouse and an animated cat chases it, swats when tapped, then sits, lies down and sleeps when left alone. Pick from twelve cats and seven other animals, play single animations and switch on trail effects. A bright berry and pink room with a window. Similar to the classic Neko desktop cat.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
+<style>
+:root{--wall:#4b2354;--floor:#eab4cf;--ink:#fff3fa;--lemon:#ffe257;--deep:#2f1336;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wall);color:var(--ink);font:500 16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-weight:600;font-size:clamp(30px,7vw,46px);line-height:1.05}h2{font-weight:600;font-size:20px;margin-bottom:10px}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid var(--lemon);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#room{position:relative;height:min(66vh,620px);min-height:380px;overflow:hidden;background:linear-gradient(var(--wall) 46%,var(--floor) 46%)}
+#room svg{position:absolute;inset:0;width:100%;height:100%}#stage{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#head{position:absolute;left:20px;top:18px;right:20px;pointer-events:none}#head p{max-width:21em;margin-top:6px}
+#now{position:absolute;left:12px;bottom:12px;color:var(--deep);background:#fbe3ef;border-radius:18px;padding:8px 16px 9px;pointer-events:none}#now b{font-weight:600;font-size:20px;display:block;line-height:1.2}
+</style>
+<main><section id="room" aria-label="Play area">
+<svg preserveAspectRatio="xMidYMid slice" viewBox="0 0 800 600" aria-hidden="true"><g transform="translate(560 60)"><circle cx="75" cy="85" r="92" fill="#2f1336"/><circle cx="75" cy="85" r="80" fill="#7cc4ee"/><circle cx="104" cy="58" r="17" fill="#ffe257"/><path d="M-3 104q38-34 78-6t79-8a80 80 0 0 1-157 14z" fill="#e8678f"/><path d="M75 5v160M-5 85h160" stroke="#2f1336" stroke-width="7"/></g><rect y="270" width="800" height="12" fill="#2f1336"/><ellipse cx="400" cy="455" rx="330" ry="104" fill="#d9558f"/><ellipse cx="400" cy="455" rx="286" ry="84" fill="none" stroke="#ffe257" stroke-width="7" stroke-dasharray="2 20" stroke-linecap="round"/><g transform="translate(672 372)"><circle r="33" fill="#ffe257"/><path d="M-29-15q30 8 40 44M-32 3q24 2 34 29M-14-30q34 14 42 46M8-32q18 8 24 26" fill="none" stroke="#c98a12" stroke-width="3.500"/><path d="M-20 27q-60 26-118-4" fill="none" stroke="#ffe257" stroke-width="4" stroke-linecap="round"/></g></svg>
+<canvas id="stage"></canvas>
+<div id="head"><h1>Come here, cat</h1><p id="tip">Drag your finger around. Tap to make it swat.</p></div>
+<div id="now"><b id="nm">Loading</b><span id="mood"></span></div></section>
+<style>
+.band{padding:20px;max-width:1240px;margin:auto}.row{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;scroll-padding:0 20px;padding:4px 20px 12px;margin:0 -20px}
+#cast button{flex:none;width:104px;scroll-snap-align:start;background:#fbe3ef;color:var(--deep);border-radius:22px;padding:8px 6px 10px;font-size:14px;line-height:1.15;display:grid;justify-items:center;align-content:start;gap:4px}#cast button[aria-pressed=true]{background:var(--lemon)}#cast canvas{width:78px;height:78px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{min-height:44px;padding:0 16px;border-radius:22px;background:#6c3a77}.chips button:active,.chips button[aria-pressed=true]{background:var(--lemon);color:var(--deep)}
+.two{display:grid;gap:26px;margin-top:14px}@media(min-width:800px){.two{grid-template-columns:1fr 1fr}}footer{color:#e2bfdf;font-size:14px;padding-top:22px}
+</style>
+<section class="band"><h2>Choose who comes out</h2><div class="row" id="cast"></div>
+<div class="two"><div><h2>Ask for a trick</h2><div class="chips" id="acts"></div></div><div><h2>Leave a trail</h2><div class="chips" id="fx"></div></div></div>
+<footer>This runs the same character code as the AceCursor desktop app. Leave it alone for half a minute and it falls asleep.</footer></section></main>
+<script>
+{
+const $=i=>document.getElementById(i),room=$('room'),cv=$('stage'),g=cv.getContext('2d');
+const acts=[['Wash face',17],['Lick paw',16],['Yawn',18],['Stretch',19],['Scratch',20],['Look around',21],['Hop',22],['Chase tail',23],['Roll over',24],['Pounce',9],['Tilt head',10],['Sleep',5]];
+const fx=[['Hearts',4],['Paw prints',3],['Sparkles',5],['Rainbow',10],['Neon',11],['Leaves',9],['Snow',8],['Embers',7],['Sparks',1],['Lightning',6],['Bubbles of light',2],['Smoke',13]];
+const bytes=Uint8Array.from(atob('@@WASM@@'),c=>c.charCodeAt(0));
+WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:new Proxy({},{get:()=>()=>0})}).then(({instance})=>{
+const x=instance.exports;x._initialize();x.init();
+const str=p=>{const m=new Uint8Array(x.memory.buffer);let e=p;while(m[e])e++;return new TextDecoder().decode(m.subarray(p,e))};
+const put=(c,p,w,h)=>c.putImageData(new ImageData(new Uint8ClampedArray(x.memory.buffer,p,w*h*4),w,h),0,0);
+let W=0,H=0,D=1,held=false,last=0,who=0;
+const size=()=>{D=Math.min(devicePixelRatio||1,2);if(room.clientWidth>900)D=Math.min(D,1.5);W=room.clientWidth;H=room.clientHeight;cv.width=W*D|0;cv.height=H*D|0};
+size();x.place(W*.5,H*.72);new ResizeObserver(size).observe(room);
+const at=e=>{const r=cv.getBoundingClientRect();x.move(Math.max(20,Math.min(W-20,e.clientX-r.left)),Math.max(H*.36,Math.min(H-10,e.clientY-r.top)))};
+let tap=0;cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);at(e);const n=performance.now();x.down(n-tap<320?1:0);tap=n;held=true});
+cv.addEventListener('pointermove',at);for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>{held=false;x.up()});
+if(matchMedia('(hover:hover)').matches)$('tip').textContent='Move the mouse around. Click to make it swat.';
+const cast=$('cast');const show=i=>{who=i;x.pick(i);$('nm').textContent=str(x.name(i));$('mood').textContent=str(x.mood(i));[...cast.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))};
+for(let i=0;i<x.count();i++){const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=156;put(c.getContext('2d'),x.thumb(i,156),156,156);b.append(c,document.createTextNode(str(x.name(i))));b.onclick=()=>show(i);cast.append(b)}
+show(0);
+for(const [n,a] of acts){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{x.play(a);room.scrollIntoView({block:'nearest',behavior:'smooth'})};$('acts').append(b)}
+for(const [n,k] of fx){const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed','false');b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);x.fx(k,on?1:0)};$('fx').append(b)}
+const loop=t=>{const dt=Math.min(.05,(t-last)/1000||.016);last=t;put(g,x.frame(dt,cv.width,cv.height,D,Math.min(2.1,Math.max(1.5,H/250))),cv.width,cv.height);requestAnimationFrame(loop)};requestAnimationFrame(loop)
+}).catch(()=>{$('nm').textContent='The cat is stuck';$('mood').textContent='This browser is too old to run the preview.'})
+}
+</script></body></html>
