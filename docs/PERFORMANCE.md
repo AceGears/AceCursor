@@ -14,12 +14,12 @@ Numbers come from the app's own counters (`ACECURSOR_BENCH=1` prints one line a 
 
 Working set was 12.6 MB in the background and 21.3 MB with the window open.
 
-**macOS**, GitHub runner, window open: 3.4 to 10.3%, 61 MB.
+**macOS**, GitHub runner, window open: 3.4 to 14.1% across two runs, 61 MB. Not yet measured with the window closed.
 
 | Target | Result |
 |---|---|
 | Idle below 0.5% | Met while asleep. Sitting peaks at 1.2% on this runner |
-| Active below 3% | Met in the background. Not met with the main window open |
+| Active below 3% | Met on Windows in the background. Not met with the main window open on either system |
 | Memory below 100 MB | Met on both |
 | 60 fps | Met on Windows |
 | 90 to 144 fps | Selectable, not measured |

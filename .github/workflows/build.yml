@@ -65,7 +65,8 @@ jobs:
       - name: Disk image
         run: |
           codesign --force --deep -s - build/AceCursor.app; mkdir -p dist dmg; cp -R build/AceCursor.app dmg/; cp THIRD_PARTY.txt "dmg/Licenses.txt"; ln -s /Applications dmg/Applications
-          hdiutil create -volname AceCursor -srcfolder dmg -ov -format UDZO dist/AceCursor.dmg; cp screen.png dist/ 2>/dev/null || true
+          for i in 1 2 3 4 5; do hdiutil create -volname AceCursor -srcfolder dmg -ov -format UDZO dist/AceCursor.dmg && break; sleep 5; done  # the runner is sometimes busy
+          test -f dist/AceCursor.dmg; cp screen.png dist/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
         with: { name: AceCursor-macOS, path: dist/* }
   release:
