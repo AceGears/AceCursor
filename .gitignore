@@ -1,0 +1,8 @@
+build/
+out/
+dist/
+*.o
+*.a
+*.obj
+*.pdb
+.DS_Store
