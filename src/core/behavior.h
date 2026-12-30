@@ -46,7 +46,8 @@ public:
     void update(float dt, const Pointer& ptr, const Motion& m, Mode mode);
     void draw(plutovg_canvas_t* c, V2 originOnScreen, float dpi, const DrawStyle& st) const;
     void drawAt(plutovg_canvas_t* c, V2 ground, float scale, const DrawStyle& st) const;
-    void play(Act a) { begin(a); }
+    void play(Act a) { begin(a); still_ = a == Act::Sleep ? 1e4f : 2; }
+    void place(V2 p) { pos_ = p; }      // keep inside a stage without resetting motion
 
     V2 pos() const { return pos_; }
     V2 vel() const { return vel_; }

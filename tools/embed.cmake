@@ -1,0 +1,7 @@
+set(S "#include <cstddef>\n")
+foreach(N Display Body BodyBold)
+  file(READ ${DIR}/${N}.ttf H HEX)
+  string(REGEX REPLACE "([0-9a-f][0-9a-f])" "0x\\1," H "${H}")
+  string(APPEND S "extern const unsigned char font_${N}[]; extern const size_t font_${N}_size;\nconst unsigned char font_${N}[] = {${H}};\nconst size_t font_${N}_size = sizeof(font_${N});\n")
+endforeach()
+file(WRITE ${OUT} "${S}")

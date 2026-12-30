@@ -12,7 +12,7 @@ const std::vector<Species>& allSpecies() {
         cat("orange-tabby", "Orange Tabby", "Sunny, bold, first to the food bowl", 0xF2A04B, 0xFFF1DC, 0xD07A2C, 0xC9651F, 0xFFFFFF, 0xF7B7A3, 0xE88A84, 0x7CB342, 0x4A2A17, Pattern::Tabby);
         cat("black", "Black Cat", "Quiet, watchful, sudden", 0x34323D, 0x45424F, 0x1F1D26, 0x24222B, 0xFFFFFF, 0x7A5C6E, 0x5C4A57, 0xF4C430, 0x0E0D12, Pattern::Solid);
         cat("white", "White Cat", "Poised and a little vain", 0xFAF7F2, 0xFFFFFF, 0xD9D2CB, 0xE4DDD6, 0xFFFFFF, 0xF6BFC0, 0xF0989C, 0x5AA9E6, 0x5B5058, Pattern::Solid).fluff = .3f;
-        cat("calico", "Calico", "Opinionated in three colours", 0xFFFAF2, 0xFFFFFF, 0xDCD0C2, 0x3B3336, 0xE8923F, 0xF6BFB4, 0xEE9A98, 0xA2B84A, 0x4A3A35, Pattern::Calico);
+        cat("calico", "Calico", "Opinionated in three colors", 0xFFFAF2, 0xFFFFFF, 0xDCD0C2, 0x3B3336, 0xE8923F, 0xF6BFB4, 0xEE9A98, 0xA2B84A, 0x4A3A35, Pattern::Calico);
         { auto& s = cat("siamese", "Siamese", "Talkative and very attached", 0xF3E6D3, 0xFBF3E6, 0xCDB499, 0x5A4238, 0x5A4238, 0x8A6A62, 0x4C3832, 0x4FA8F0, 0x3A2A25, Pattern::Pointed); s.cheeks = .72f; s.bodyFat = .88f; s.legLen = 1.12f; s.ears = Ear::Large; s.headSize = .95f; }
         cat("tuxedo", "Tuxedo Cat", "Always overdressed", 0x33333E, 0xFDFBF7, 0x1E1E27, 0x26262F, 0xFFFFFF, 0xE3A9A8, 0xE59B9B, 0x9CCB5A, 0x111017, Pattern::Tuxedo);
         cat("gray-tabby", "Gray Tabby", "Patient hunter of lint", 0xA3A7AE, 0xEDEDEB, 0x7A7E87, 0x5F636D, 0xFFFFFF, 0xE8B5AF, 0xD48C88, 0xD9A441, 0x33343C, Pattern::Tabby);

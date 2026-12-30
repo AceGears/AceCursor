@@ -232,7 +232,7 @@ int Character::suggestedFps(int maxFps) const {
     if (act_ == Act::Stand || act_ == Act::Sit || act_ == Act::Lie) return std::min(maxFps, still_ < 1 ? 30 : 15);
     return std::min(maxFps, 60);
 }
-void Character::bounds(float s, int& l, int& t, int& w, int& h) { l = -(int)std::ceil(60 * s) - 6; w = -2 * l; t = -(int)std::ceil(94 * s) - 6; h = (int)std::ceil(128 * s) + 12; }
+void Character::bounds(float s, int& l, int& t, int& w, int& h) { l = -(int)std::ceil(78 * s) - 6; w = -2 * l; t = -(int)std::ceil(94 * s) - 6; h = (int)std::ceil(128 * s) + 12; }
 void Character::drawAt(plutovg_canvas_t* c, V2 g, float s, const DrawStyle& st) const { drawCharacter(c, allSpecies()[species_], pose_, heading_, g, s, st); }
 void Character::draw(plutovg_canvas_t* c, V2 o, float dpi, const DrawStyle& st) const { drawAt(c, pos_ - o, scale_ * dpi, st); }
 }  // namespace ace

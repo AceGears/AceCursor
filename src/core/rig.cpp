@@ -37,7 +37,7 @@ struct Artist {
         plutovg_path_close(path);
     }
     void ring(SBall c, float a0, float a1, bool move) {
-        int n = std::max(3, (int)(std::fabs(a1 - a0) * std::sqrt(std::max(c.r, 1.f)) * 1.1f));
+        int n = std::max(3, (int)(std::fabs(a1 - a0) * std::sqrt(std::max(c.r, 1.f)) * .95f));
         for (int i = 0; i <= n; i++) {
             float a = lerp(a0, a1, (float)i / n); V2 q{c.p.x + cosf(a) * c.r, c.p.y + sinf(a) * c.r};
             if (i == 0 && move) plutovg_path_move_to(path, q.x, q.y); else plutovg_path_line_to(path, q.x, q.y);
@@ -49,7 +49,13 @@ struct Artist {
     }
     void addSweep(const Ball* b, int n, float grow = 0) {
         if (n == 1) { hull({scr(b[0].p), b[0].r * k + grow}, {scr(b[0].p), b[0].r * k + grow}); return; }
-        for (int i = 0; i + 1 < n; i++) hull({scr(b[i].p), b[i].r * k + grow}, {scr(b[i + 1].p), b[i + 1].r * k + grow});
+        // Skip balls that add nothing visible: every extra hull is edges the rasteriser has to walk.
+        SBall last{scr(b[0].p), b[0].r * k + grow}; 
+        for (int i = 1; i < n; i++) {
+            SBall q{scr(b[i].p), b[i].r * k + grow}; 
+            if (i + 1 < n && len(q.p - last.p) < last.r * .55f && std::fabs(q.r - last.r) < last.r * .12f) continue;
+            hull(last, q); last = q;
+        }
     }
     void fill(Color c) { setColor(cv, c); plutovg_canvas_fill_path(cv, path); }
     void poly(const V2* p, int n, float round, Color c) {  // closed smooth-cornered polygon
