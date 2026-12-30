@@ -28,7 +28,7 @@ jobs:
         shell: pwsh
         run: |
           $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
-          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /EHsc tests\win_probe.cpp user32.lib gdi32.lib /Fe:probe.exe"
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /std:c++20 /EHsc tests\win_probe.cpp user32.lib gdi32.lib /Fe:probe.exe"
           ./tests/windows-system.ps1 -Exe "$PWD\build\Release\AceCursor.exe" -Probe "$PWD\probe.exe"
       - name: Installer
         shell: pwsh
