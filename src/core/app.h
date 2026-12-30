@@ -39,6 +39,8 @@ public:
     bool tick(float dt, const Pointer& p, float dpi);
     int wantedFps() const;
     OverlayBox petBox() const, fxBox() const;
+    // Where the pointer image can't be replaced (macOS), the chosen artwork rides beside the pointer instead.
+    OverlayBox charmBox() const; void drawCharm(plutovg_canvas_t* c) const;
     void drawPet(plutovg_canvas_t* c, const OverlayBox& b) const, drawFx(plutovg_canvas_t* c, const OverlayBox& b) const;
     bool petVisible() const; bool live() const { return s.enabled && !suspended && !excluded_ && !safeMode; }
 
@@ -55,6 +57,6 @@ public:
     CursorPack packFor(const std::string& id, int px);  // any library cursor as an exportable pack
     std::vector<RoleFile> rolesFor(const Look& l, int px); int lastApplied = 0; int cursorPx = 32;
 private:
-    std::vector<Item> items_; float dirtyIn_ = -1, applyIn_ = -1, dpi_ = 1, cueWait_ = 0; bool excluded_ = false, applied_ = false; std::vector<std::string> history_; std::mt19937 rng_{99}; uint32_t cueSeed_ = 1;
+    V2 ptr_; float clock_ = 0; bool charm() const; std::vector<Item> items_; float dirtyIn_ = -1, applyIn_ = -1, dpi_ = 1, cueWait_ = 0; bool excluded_ = false, applied_ = false; std::vector<std::string> history_; std::mt19937 rng_{99}; uint32_t cueSeed_ = 1;
 };
 }  // namespace ace

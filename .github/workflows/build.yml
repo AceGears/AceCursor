@@ -1,0 +1,74 @@
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  windows:
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include: [{ arch: x64 }, { arch: ARM64 }]
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -A ${{ matrix.arch }}
+      - run: cmake --build build --config Release --parallel
+      - name: Unit tests
+        if: matrix.arch == 'x64'
+        run: build/Release/ace_tests.exe
+      - name: Test on a real desktop
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: |
+          $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath
+          cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" && cl /nologo /EHsc tests\win_probe.cpp user32.lib gdi32.lib /Fe:probe.exe"
+          ./tests/windows-system.ps1 -Exe "$PWD\build\Release\AceCursor.exe" -Probe "$PWD\probe.exe"
+      - name: Installer
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { choco install nsis -y --no-progress }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" -V2 "-DEXE=$PWD\build\Release\AceCursor.exe" "-DOUT=$PWD\dist\AceCursor-Setup-${{ matrix.arch }}.exe" installer\windows.nsi
+      - name: Install and uninstall
+        if: matrix.arch == 'x64'
+        shell: pwsh
+        run: |
+          Start-Process dist\AceCursor-Setup-x64.exe /S -Wait
+          $d = "$env:LOCALAPPDATA\Programs\AceCursor"; if (-not (Test-Path "$d\AceCursor.exe")) { throw 'Not installed' }
+          Start-Process "$d\Uninstall.exe" "/S _?=$d" -Wait; if (Test-Path "$d\AceCursor.exe") { throw 'Not removed' }
+      - uses: actions/upload-artifact@v4
+        with: { name: AceCursor-Windows-${{ matrix.arch }}, path: dist/* }
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cmake -S . -B build -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0
+      - run: cmake --build build --parallel
+      - run: build/ace_tests
+      - name: Run the app
+        run: |
+          (ACECURSOR_BENCH=1 build/AceCursor.app/Contents/MacOS/AceCursor > bench.txt 2>&1 & echo $! > pid); sleep 20
+          kill -0 $(cat pid) || { cat bench.txt; echo "The app exited on its own"; exit 1; }
+          screencapture -x screen.png || true; kill $(cat pid); tail -5 bench.txt
+      - name: Disk image
+        run: |
+          codesign --force --deep -s - build/AceCursor.app; mkdir -p dist dmg; cp -R build/AceCursor.app dmg/; cp THIRD_PARTY.txt "dmg/Licenses.txt"; ln -s /Applications dmg/Applications
+          hdiutil create -volname AceCursor -srcfolder dmg -ov -format UDZO dist/AceCursor.dmg; cp screen.png dist/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: AceCursor-macOS, path: dist/* }
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" dist/*.exe dist/*.dmg --repo "$GITHUB_REPOSITORY" --draft --title "AceCursor $GITHUB_REF_NAME" --generate-notes
