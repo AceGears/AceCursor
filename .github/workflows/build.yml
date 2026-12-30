@@ -44,7 +44,9 @@ jobs:
           $d = "$env:LOCALAPPDATA\Programs\AceCursor"; if (-not (Test-Path "$d\AceCursor.exe")) { throw 'Not installed' }
           Start-Process "$d\Uninstall.exe" "/S _?=$d" -Wait; if (Test-Path "$d\AceCursor.exe") { throw 'Not removed' }
       - uses: actions/upload-artifact@v4
-        with: { name: AceCursor-Windows-${{ matrix.arch }}, path: dist/* }
+        with:
+          name: AceCursor-Windows-${{ matrix.arch }}
+          path: dist/*
   macos:
     runs-on: macos-latest
     steps:
