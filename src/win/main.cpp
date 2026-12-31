@@ -54,7 +54,6 @@ class WinHost : public Host {
 public:
     std::string dir; Bytes wav; App* app = nullptr;
     WinHost() { wchar_t e[MAX_PATH]; if (GetEnvironmentVariableW(L"ACECURSOR_DATA", e, MAX_PATH)) dir = N(e); else { PWSTR p = nullptr; if (SUCCEEDED(SHGetKnownFolderPath(FOLDERID_LocalAppData, 0, nullptr, &p))) dir = N(p) + "\\AceCursor"; CoTaskMemFree(p); } std::error_code ec; std::filesystem::create_directories(W(dir + "\\cache"), ec); g_marker = W(dir + "\\cursors.active"); }
-    bool systemCursorsSupported() const override { return true; }
     std::string systemCursorNote() const override { return "Windows lets AceCursor replace its standard pointers in every app. Some apps and games draw their own pointer, and those are left alone. Handwriting, location and person pointers can only be replaced on versions of Windows that allow it."; }
     int applySystemCursors(const std::vector<RoleFile>& roles) override {
         static const int ID[] = {32512, 32651, 32650, 32514, 32515, 32513, 32631, 32648, 32645, 32644, 32642, 32643, 32646, 32649, 32516, 32671, 32672}; { HANDLE h = CreateFileW(g_marker.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, 0, nullptr); if (h != INVALID_HANDLE_VALUE) CloseHandle(h); } int ok = 0;

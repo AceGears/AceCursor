@@ -1,6 +1,6 @@
 # AceCursor
 
-Cursors and desktop companions for Windows and macOS. A cat that walks, runs, swats, naps and washes its face while you work, 33 cursor sets, 15 effects, and a studio for drawing your own.
+Cursors and desktop companions for Windows 10 and 11. A cat that walks, runs, swats, naps and washes its face while you work, 33 cursor sets, 15 effects, and a studio for drawing your own.
 
 ![Home](docs/images/home.png)
 
@@ -17,6 +17,6 @@ cmake -S . -B build
 cmake --build build --config Release
 ```
 
-Needs CMake 3.21 and Visual Studio 2022 or Xcode 15. Nothing else to install. To make the Windows app from Linux or macOS: `pip install ziglang`, then `tools/cross-windows.sh x86_64`.
+Needs CMake 3.21 and Visual Studio 2022. Nothing else to install. To cross-compile from Linux: `pip install ziglang`, then `tools/cross-windows.sh x86_64`.
 
 Every push builds the installers: open the run under Actions and look for Artifacts. To publish, create a release on GitHub with a new tag like `v0.1.0`. The build adds the installers to it a few minutes later.

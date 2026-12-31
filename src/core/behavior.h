@@ -82,5 +82,7 @@ private:
     int earSide_ = 0; float blinkLen_ = .16f, holdTime_ = 0, accelLean_ = 0, lookX_ = 0, lookY_ = 0;
     bool dragging_ = false, mirror_ = false; V2 pressPos_; float ptrSpeed_ = 0; std::string cue_;
     Act lastIdle_ = Act::Stand;
+    static constexpr int SPRINGS = 8; struct Spring { float x = 0, v = 0; }; Spring spring_[SPRINGS]; bool sprung_ = false, settling_ = false;
+    float bout_ = 0, boutT_ = 9, boutLen_ = 1, nextBout_ = 1.5f;
 };
 }  // namespace ace

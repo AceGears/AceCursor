@@ -19,17 +19,17 @@ namespace {
 float env(float t, float a, float b, float c, float d) { return smooth((t - a) / (b - a)) * (1 - smooth((t - c) / (d - c))); }
 
 Pose sitPose() {
-    Pose p; p.hipF = -7; p.hipZ = 11.5f; p.chestF = 5; p.chestZ = 25.5f; p.headF = 7.5f; p.headZ = 15.5f; p.arch = -2;
-    float w[4][3] = {{9, -4.6f, 0}, {9, 4.6f, 0}, {2, -10.5f, 0}, {2, 10.5f, 0}}; memcpy(p.paw, w, sizeof w);
+    Pose p; p.hipF = -8; p.hipZ = 9.2f; p.chestF = 5; p.chestZ = 25; p.headF = 7.5f; p.headZ = 15.5f; p.arch = -1.5f;
+    float w[4][3] = {{9.5f, -4, 0}, {9.5f, 4, 0}, {1, -8.5f, 0}, {1, 8.5f, 0}}; memcpy(p.paw, w, sizeof w);
     p.tailPitch = -.35f; p.tailCurl = .05f; p.tailBend = .30f; p.tailYaw = .5f; p.tailWave = .07f; return p;
 }
 Pose liePose() {
-    Pose p; p.hipF = -11; p.hipZ = 10; p.chestF = 11; p.chestZ = 12.5f; p.headF = 10; p.headZ = 14.5f;
-    float w[4][3] = {{25, -5.5f, 0}, {24, 5.5f, 0}, {-2, -12, 0}, {-2, 12, 0}}; memcpy(p.paw, w, sizeof w);
+    Pose p; p.hipF = -12; p.hipZ = 8.6f; p.chestF = 11; p.chestZ = 10.2f; p.headF = 10; p.headZ = 14.5f;
+    float w[4][3] = {{25, -4.6f, 0}, {24, 4.6f, 0}, {-3, -10, 0}, {-3, 10, 0}}; memcpy(p.paw, w, sizeof w);
     p.tailPitch = -.2f; p.tailCurl = .03f; p.tailBend = .22f; p.tailYaw = .35f; p.lidL = p.lidR = .35f; return p;
 }
 Pose sleepPose() {
-    Pose p; p.hipF = -13; p.hipZ = 10.5f; p.chestF = 11; p.chestZ = 9.5f; p.curl = 1.75f; p.headF = 10.5f; p.headS = 1.5f; p.headZ = 3.6f; p.headYaw = .10f; p.headPitch = -.06f; p.headRoll = .22f;
+    Pose p; p.hipF = -13; p.hipZ = 8.8f; p.chestF = 11; p.chestZ = 8.6f; p.curl = 1.75f; p.headF = 10.5f; p.headS = 1.5f; p.headZ = 3.6f; p.headYaw = .10f; p.headPitch = -.06f; p.headRoll = .22f;
     float w[4][3] = {{17, 4, 0}, {16, 9, 0}, {-7, 9, 0}, {-3, 11, 0}}; memcpy(p.paw, w, sizeof w);
     p.tailPitch = -.25f; p.tailCurl = 0; p.tailYaw = -.35f; p.tailBend = -.27f; p.tailWave = .02f; p.lidL = p.lidR = 1; p.earL = p.earR = .12f; return p;
 }
@@ -58,7 +58,7 @@ Gait gaitFor(float sp) {   // sp: 0 walk, 1 trot, 2 run
 Pose gaitPose(float phase, float sp, const Species& s) {
     Pose p; Gait g = gaitFor(sp); float leg = lerp(1, s.legLen, .7f), run = clampf(sp - 1, 0, 1), T = 2 * PI * phase;
     for (int i = 0; i < 4; i++) {
-        float u = phase + g.off[i]; u -= std::floor(u); float L = g.stride * leg, home = i < 2 ? 13 + run * 2 : -13 - run * 1;
+        float u = phase + g.off[i]; u -= std::floor(u); float L = g.stride * leg, home = i < 2 ? 14 + run * 2 : -15.5f - run * 1;
         if (u < g.duty) { p.paw[i][0] = home + L * (.5f - u / g.duty); p.paw[i][2] = 0; }
         else { float v = (u - g.duty) / (1 - g.duty); p.paw[i][0] = home + L * (-.5f + smooth(v)); p.paw[i][2] = sinf(v * PI) * g.lift * leg; }
         p.paw[i][1] *= lerp(1, .82f, clampf(sp, 0, 1));
@@ -68,7 +68,7 @@ Pose gaitPose(float phase, float sp, const Species& s) {
     p.arch = run * cosf(T) * 3.2f; p.hipF += run * cosf(T) * 1.8f; p.chestF -= run * cosf(T) * 1.2f;
     p.lift = run * std::max(0.f, sinf(T + 1.2f)) * 2.6f;
     p.headZ += -two * .7f - run * 1.2f; p.headF += run * 2.2f; p.headPitch = -.04f - run * .05f + two * .03f; p.headYaw = one * .04f * (1 - run);
-    p.curl = one * .10f * (1 - run); p.tailPitch = lerp(.95f, .28f, run); p.tailCurl = lerp(.24f, .06f, run); p.tailWave = lerp(.20f, .14f, run); p.tailPhase = T;
+    p.curl = one * .10f * (1 - run); p.roll = one * .045f * (1 - run); p.headRoll = -one * .04f * (1 - run); p.tailPitch = lerp(.95f, .28f, run); p.tailCurl = lerp(.24f, .06f, run); p.tailWave = lerp(.20f, .14f, run); p.tailPhase = T;
     p.earL = p.earR = run * .30f + two * .04f; p.pupil = .5f + run * .2f; return p;
 }
 }  // namespace
@@ -103,17 +103,17 @@ Pose Character::sample(Act a, float t, float speed, float phase, const Species& 
         case Act::Scratch: { p = sitPose(); float k = env(n, 0, .16f, .84f, 1), l = sinf(t * 34); p.paw[3][0] = lerp(2, 13, k) + l * 1.6f * k; p.paw[3][1] = lerp(10.5f, 14, k); p.paw[3][2] = (30 + l * 2.4f) * k; p.headRoll = .46f * k + l * .02f * k; p.headPitch = -.08f * k; p.headS = 2.5f * k; p.lidR = k; p.lidL = .7f * k; p.earR = .5f * k; p.roll = -.10f * k; break; }
         case Act::LookAround: { p = sitPose(); breathe(p, 1); float y = env(n, .02f, .18f, .36f, .50f) * -.75f + env(n, .46f, .62f, .80f, .97f) * .75f; p.headYaw = y; p.lookX = y * .8f; p.headZ += .6f; p.pupil = .65f; break; }
         case Act::Hop: { float cr = env(n, 0, .16f, .20f, .32f), up = n > .24f && n < .74f ? sinf((n - .24f) / .5f * PI) : 0, ld = env(n, .70f, .78f, .82f, 1); p.lift = up * 15; p.hipZ -= 5.5f * cr + 4.5f * ld; p.chestZ -= 4.5f * cr + 5 * ld; for (int i = 0; i < 4; i++) { p.paw[i][2] = up * 4; p.paw[i][0] += (i < 2 ? 2.5f : -3) * up; } p.squash = .5f * (cr + ld); p.arch = up * 2.5f; p.tailPitch = .7f + up * .6f; p.earL = p.earR = -.15f * up + .35f * ld; p.pupil = .9f; break; }
-        case Act::ChaseTail: { p = gaitPose(t * 2.1f, .8f, sp); float k = env(n, 0, .12f, .88f, 1); p.curl = 1.5f * k; p.headYaw = .75f * k; p.headPitch = -.15f * k; p.headZ -= 3 * k; p.tailYaw = -.9f * k; p.tailPitch = .30f; p.tailCurl = .06f; p.tailBend = -.10f * k; p.pupil = .95f; break; }
-        case Act::RollOver: { Pose l = liePose(); l.lidL = l.lidR = .2f; float r = smooth(n / .30f) - smooth((n - .70f) / .30f), w = sinf(t * 6.5f); Pose u = l; u.hipZ = 11; u.chestZ = 11; for (int i = 0; i < 4; i++) { u.paw[i][0] = i < 2 ? 11 + (i ? w : -w) * 2 : -8 + (i == 2 ? w : -w) * 1.5f; u.paw[i][1] = (i % 2 ? 1 : -1) * 6.f; u.paw[i][2] = i < 2 ? -4 + (i ? w : -w) * 2 : -2; } u.headZ = 6; u.headF = 13; u.headPitch = -.1f; u.lidL = u.lidR = .5f; u.pupil = .8f; u.tailBend = .12f; p = blend(l, u, smooth(r)); p.roll = PI * .86f * smooth(r); p.headRoll = -PI * .62f * smooth(r); break; }
+        case Act::ChaseTail: { p = gaitPose(t * 2.1f, .8f, sp); float k = env(n, 0, .12f, .88f, 1); p.curl = 1.5f * k; p.headYaw = .75f * k; p.headPitch = -.15f * k; p.headZ -= 3 * k; p.tailYaw = -.8f * k; p.tailPitch = .18f; p.tailCurl = .02f; p.tailBend = -.24f * k; p.tailWave = .3f; p.tailPhase = t * 14; p.pupil = .95f; break; }
+        case Act::RollOver: { Pose l = liePose(); l.lidL = l.lidR = .2f; float r = smooth(n / .30f) - smooth((n - .70f) / .30f), w = sinf(t * 6.5f); Pose u = l; u.hipZ = 9; u.chestZ = 9; for (int i = 0; i < 4; i++) { u.paw[i][0] = i < 2 ? 11 + (i ? w : -w) * 2 : -8 + (i == 2 ? w : -w) * 1.5f; u.paw[i][1] = (i % 2 ? 1 : -1) * 6.f; u.paw[i][2] = i < 2 ? -4 + (i ? w : -w) * 2 : -2; } u.headZ = 6; u.headF = 13; u.headPitch = -.1f; u.lidL = u.lidR = .5f; u.pupil = .8f; u.tailBend = .30f; u.tailYaw = .4f; u.tailPitch = .05f; u.tailCurl = .02f; p = blend(l, u, smooth(r)); p.roll = PI * .86f * smooth(r); p.headRoll = -PI * .62f * smooth(r); break; }
     }
     return p;
 }
 
 void Character::begin(Act a) {
-    from_ = pose_; blendT_ = 0; act_ = a; t_ = 0;
+    Act was = act_; from_ = pose_; blendT_ = 0; act_ = a; t_ = 0;
     switch (a) {
         case Act::SwatL: case Act::SwatR: case Act::Pounce: blendLen_ = .05f; break;
-        case Act::Move: blendLen_ = .16f; break; case Act::Brake: case Act::Hold: case Act::Drag: case Act::Hop: blendLen_ = .10f; break;
+        case Act::Move: blendLen_ = (was == Act::Sit || was == Act::Lie || was == Act::Sleep) ? .30f : .16f; break; case Act::Brake: case Act::Hold: case Act::Drag: case Act::Hop: blendLen_ = .10f; break;
         case Act::Sleep: blendLen_ = 1.5f; break; case Act::Lie: blendLen_ = .9f; break; case Act::Sit: case Act::Lick: case Act::FaceWash: case Act::Yawn: case Act::Scratch: case Act::LookAround: blendLen_ = .45f; break;
         case Act::RollOver: blendLen_ = .5f; break; default: blendLen_ = .24f;
     }
@@ -168,6 +168,7 @@ void Character::update(float dt, const Pointer& ptr, const Motion& m, Mode mode)
     else if ((act_ == Act::Stand || act_ == Act::SwatL || act_ == Act::SwatR || act_ == Act::Hold || act_ == Act::Pounce) && d > 6 && still_ < 1.2f) wantH = atan2f(toG.y, toG.x);
     else if (act_ == Act::Stand && still_ > m.sitAfter * .55f) wantH = std::cos(heading_) >= 0 ? .62f : PI - .62f;  // settle three-quarter on to the viewer
     float dh = wrapAngle(wantH - heading_), rate = clampf(dh * (moving ? 11 : 6) / std::max(.25f, m.smoothing), -13.f, 13.f);
+    if (act_ == Act::ChaseTail) rate = 8.5f * env(t_ / duration(act_), 0, .15f, .82f, 1);   // spins on the spot after its tail
     turnRate_ = lerp(turnRate_, rate, approach(20, dt)); heading_ = wrapAngle(heading_ + turnRate_ * dt);
 
     // --- stillness clock ---
@@ -208,6 +209,10 @@ void Character::update(float dt, const Pointer& ptr, const Motion& m, Mode mode)
     if (mirror_ && oneSided(act_)) p = mirrored(p);
     // layered secondary motion
     float I = m.intensity * (m.reducedMotion ? .4f : 1);
+    // At rest the tail swishes in bouts with still spells between, as a real cat's does.
+    if (clock_ > nextBout_) { boutLen_ = rnd(1.6f, 3.6f); boutT_ = 0; nextBout_ = clock_ + boutLen_ + rnd(2.5f, 8) / std::max(.3f, m.idleFrequency); }
+    boutT_ += dt; bout_ = env(boutT_ / boutLen_, 0, .2f, .7f, 1);
+    if (act_ == Act::Stand || act_ == Act::Sit || act_ == Act::Lie) p.tailWave *= bout_ * 1.7f;
     p.tailWave *= I; float lean = accelLean_ * I;
     if (act_ == Act::Move) { p.headF += lean * 3; p.chestZ -= std::max(0.f, lean) * 3; p.headPitch -= lean * .10f; p.earL += std::max(0.f, lean) * .3f; p.earR += std::max(0.f, lean) * .3f; p.curl += clampf(turnRate_ * .10f, -.75f, .75f); p.headYaw += clampf(turnRate_ * .05f, -.4f, .4f); p.tailYaw -= clampf(turnRate_ * .07f, -.7f, .7f); p.roll += clampf(turnRate_ * .012f, -.1f, .1f) * clampf(gait, 0, 1); }
     else if (std::fabs(turnRate_) > .5f && !sleepy) { // turning on the spot: step the feet round
@@ -223,16 +228,30 @@ void Character::update(float dt, const Pointer& ptr, const Motion& m, Mode mode)
     blendT_ = std::min(1.f, blendT_ + adt / blendLen_);
     pose_ = blendT_ < 1 ? blend(from_, p, smooth(blendT_)) : p;
     if (blendT_ < 1) pose_.tailPhase = p.tailPhase;
+    // Follow-through: the tail, ears and head are on springs, so they lag behind,
+    // overshoot and settle on every start, stop, turn and landing.
+    struct F { float Pose::*f; float w, z; };
+    static const F fs[SPRINGS] = {{&Pose::tailPitch, 10, .40f}, {&Pose::tailYaw, 8, .34f}, {&Pose::tailBend, 9, .38f}, {&Pose::tailCurl, 11, .45f},
+                                  {&Pose::earL, 24, .36f}, {&Pose::earR, 24, .36f}, {&Pose::headRoll, 15, .5f}, {&Pose::squash, 17, .4f}};
+    int steps = std::max(1, (int)std::ceil(dt / .006f)); float h = dt / steps; settling_ = false;
+    for (int i = 0; i < SPRINGS; i++) {
+        float target = pose_.*fs[i].f; Spring& q = spring_[i]; if (!sprung_) q = {target, 0};
+        for (int k = 0; k < steps; k++) { q.v += (fs[i].w * fs[i].w * (target - q.x) - 2 * fs[i].z * fs[i].w * q.v) * h; q.x += q.v * h; }
+        if (std::fabs(q.v) > .02f || std::fabs(target - q.x) > .004f) settling_ = true;
+        pose_.*fs[i].f = q.x;
+    }
+    sprung_ = true;
 }
 
 int Character::suggestedFps(int maxFps) const {
-    if (act_ == Act::Move || act_ == Act::Drag || blendT_ < 1) return act_ == Act::Sleep ? std::min(maxFps, 20) : maxFps;
-    if (act_ == Act::Sleep) return std::min(maxFps, 10);
-    if (blink_ < 1 || ear_ < 1) return std::min(maxFps, 30);
-    if (act_ == Act::Stand || act_ == Act::Sit || act_ == Act::Lie) return std::min(maxFps, still_ < 1 ? 30 : 15);
-    return std::min(maxFps, 60);
+    // Full rate whenever something visibly moves; a slow tick when only breathing is left.
+    if (act_ == Act::Move || act_ == Act::Drag || act_ == Act::Hold || blendT_ < 1) return maxFps;
+    if (duration(act_) < 1e8f || settling_ || blink_ < 1 || ear_ < 1 || still_ < .6f) return std::min(maxFps, 60);
+    if (act_ == Act::Sleep) return std::min(maxFps, 12);
+    if (bout_ > .01f) return std::min(maxFps, 60);
+    return std::min(maxFps, 20);
 }
-void Character::bounds(float s, int& l, int& t, int& w, int& h) { l = -(int)std::ceil(78 * s) - 6; w = -2 * l; t = -(int)std::ceil(94 * s) - 6; h = (int)std::ceil(128 * s) + 12; }
+void Character::bounds(float s, int& l, int& t, int& w, int& h) { l = -(int)std::ceil(84 * s) - 6; w = -2 * l; t = -(int)std::ceil(94 * s) - 6; h = (int)std::ceil(128 * s) + 12; }
 void Character::drawAt(plutovg_canvas_t* c, V2 g, float s, const DrawStyle& st) const { drawCharacter(c, allSpecies()[species_], pose_, heading_, g, s, st); }
 void Character::draw(plutovg_canvas_t* c, V2 o, float dpi, const DrawStyle& st) const { drawAt(c, pos_ - o, scale_ * dpi, st); }
 }  // namespace ace

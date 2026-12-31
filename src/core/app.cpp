@@ -18,22 +18,18 @@ void App::save() { dirtyIn_ = -1; std::string t = toJson(s).dump(1, ' ', false, 
 
 bool App::petVisible() const { auto m = s.look().mode; return live() && (m == Mode::Character || m == Mode::Companion); }
 bool App::tick(float dt, const Pointer& p, float dpi) {
-    toastAge += dt; dpi_ = dpi; clock_ += dt; V2 was = ptr_; ptr_ = p.pos; if (dirtyIn_ >= 0 && (dirtyIn_ -= dt) < 0) save(); if (applyIn_ >= 0 && (applyIn_ -= dt) < 0) refresh(); cueWait_ -= dt; if (!live() || paused) { fx.clear(); return false; }
+    toastAge += dt; dpi_ = dpi; if (dirtyIn_ >= 0 && (dirtyIn_ -= dt) < 0) save(); if (applyIn_ >= 0 && (applyIn_ -= dt) < 0) refresh(); cueWait_ -= dt; if (!live() || paused) { fx.clear(); return false; }
     auto& l = s.look(); bool click = p.leftDown || p.rightDown || p.doubleClick, busy = false;
     if (petVisible()) { Motion m = l.motion; m.size *= dpi; m.followDistance *= dpi; m.speed *= dpi; m.offset = m.offset * dpi; pet.update(dt, p, m, l.mode); auto c = pet.takeCue(); if (!c.empty()) cue(c); busy = true; }
-    if (click && l.sound.on && !petVisible()) cue("click"); static const std::array<FxCfg, FX_COUNT> off{}; fx.update(dt, p.pos, click, (l.effects ? l.fx : off).data(), dpi * (l.motion.reducedMotion ? .6f : 1)); if (charm()) busy = busy || len(ptr_ - was) > .1f || l.mode == Mode::Animated; return busy || fx.alive();
+    if (click && l.sound.on && !petVisible()) cue("click"); static const std::array<FxCfg, FX_COUNT> off{}; fx.update(dt, p.pos, click, (l.effects ? l.fx : off).data(), dpi * (l.motion.reducedMotion ? .6f : 1)); return busy || fx.alive();
 }
 int App::wantedFps() const {
-    if (!live() || paused) return 5; auto& l = s.look(); int cap = l.fps; if (onBattery && s.batterySaver) cap = std::min(cap, 30); int f = petVisible() ? pet.suggestedFps(cap) : 10; if (fx.alive()) f = cap; if (charm()) f = std::max(f, cap); return f;
+    if (!live() || paused) return 5; auto& l = s.look(); int cap = l.fps; if (onBattery && s.batterySaver) cap = std::min(cap, 30); int f = petVisible() ? pet.suggestedFps(cap) : 10; if (fx.alive()) f = cap; return f;
 }
 OverlayBox App::petBox() const { if (!petVisible() || stageHover) return {}; /* the preview scene has its own */ int l, t, w, h; Character::bounds(pet.scale(), l, t, w, h); V2 p = pet.pos(); return {true, (int)std::floor(p.x) + l, (int)std::floor(p.y) + t, w, h}; }
 OverlayBox App::fxBox() const { float x, y, w, h; if (!live() || paused || !fx.bounds(x, y, w, h)) return {}; return {true, (int)x, (int)y, std::min(2400, (int)w), std::min(1600, (int)h)}; }
 void App::drawPet(plutovg_canvas_t* c, const OverlayBox& b) const { V2 g = pet.pos() - V2{(float)b.x, (float)b.y}; pet.drawAt(c, g, pet.scale(), s.look().body); }
 void App::drawFx(plutovg_canvas_t* c, const OverlayBox& b) const { fx.draw(c, {(float)b.x, (float)b.y}); }
-
-bool App::charm() const { auto& l = s.look(); return live() && !paused && !host.systemCursorsSupported() && (l.mode == Mode::Static || l.mode == Mode::Animated || l.replaceCursor); }
-OverlayBox App::charmBox() const { if (!charm() || stageHover) return {}; int z = (int)std::ceil(s.look().look.size * dpi_); return {true, (int)ptr_.x + (int)(12 * dpi_), (int)ptr_.y + (int)(14 * dpi_), z, z}; }
-void App::drawCharm(plutovg_canvas_t* c) const { auto& l = s.look(); float z = l.look.size * dpi_; auto cu = customs.find(l.cursor); if (cu != customs.end() && !cu->second.roles.empty()) { auto& a = cu->second.roles.begin()->second; if (a.empty()) return; int tot = 0; for (auto& f : a.frames) tot += f.ms; int t = l.mode == Mode::Static ? 0 : (int)fmodf(clock_ * 1000 * l.look.speed, (float)tot); size_t i = 0; while (i + 1 < a.frames.size() && t >= a.frames[i].ms) t -= a.frames[i++].ms; Surface q; toSurface(a.frames[i].img, q); float k = z / std::max(a.w(), a.h()); plutovg_canvas_save(c); plutovg_canvas_scale(c, k, k); plutovg_canvas_set_texture(c, q.raw(), PLUTOVG_TEXTURE_TYPE_PLAIN, l.look.opacity, nullptr); plutovg_canvas_rect(c, 0, 0, (float)a.w(), (float)a.h()); plutovg_canvas_fill(c); plutovg_canvas_restore(c); return; } int i = styleIndex(l.cursor); if (i < 0) return; CursorLook k = l.look; k.animate = k.animate && l.mode != Mode::Static; drawCursor(c, cursorStyles()[i], k, Role::Normal, clock_, {0, 0}, z); }
 
 std::vector<RoleFile> App::rolesFor(const Look& l, int px) {
     std::vector<RoleFile> v; CursorLook k = l.look; k.animate = k.animate && l.mode != Mode::Static; k.speed *= 1; std::string base = l.cursor; auto cu = customs.find(l.cursor); if (cu != customs.end()) base = cu->second.basedOn; int si = styleIndex(base); const CursorStyle& st = cursorStyles()[si < 0 ? styleIndex("paper") : si];
@@ -42,7 +38,7 @@ std::vector<RoleFile> App::rolesFor(const Look& l, int px) {
     return v;
 }
 void App::refresh() {
-    applyIn_ = -1; auto& l = s.look(); pet.setSpecies(speciesIndex(l.character)); bool want = live() && host.systemCursorsSupported() && (l.mode == Mode::Static || l.mode == Mode::Animated || l.mode == Mode::Character || l.replaceCursor);
+    applyIn_ = -1; auto& l = s.look(); pet.setSpecies(speciesIndex(l.character)); bool want = live() && (l.mode == Mode::Static || l.mode == Mode::Animated || l.mode == Mode::Character || l.replaceCursor);
     if (want) { cursorPx = std::clamp((int)std::lround(l.look.size * dpi_), 16, 256); lastApplied = host.applySystemCursors(rolesFor(l, cursorPx)); applied_ = lastApplied > 0; if (!applied_) say("The system refused the new cursors, so your normal ones are still in place."); } else if (applied_) { host.restoreSystemCursors(); applied_ = false; }
 }
 void App::setEnabled(bool on) { s.enabled = on; if (on) safeMode = false; refresh(); saveSoon(); }
@@ -50,7 +46,7 @@ void App::restoreDefaults() { s.enabled = false; host.restoreSystemCursors(); ap
 void App::setMode(Mode m) { s.look().mode = m; if (!s.enabled) s.enabled = true; refresh(); saveSoon(); }
 void App::useItem(const std::string& id) {
     auto* it = item(id); if (!it) return; auto& l = s.look(); if (it->kind == Item::CharacterC) { l.character = id; if (l.mode != Mode::Character) l.mode = Mode::Companion; } else { if (history_.empty() || history_.back() != id) history_.push_back(id); if (history_.size() > 50) history_.erase(history_.begin()); l.cursor = id; if (l.mode == Mode::Companion) l.replaceCursor = true; else if (l.mode != Mode::Character) l.mode = it->kind == Item::StaticC ? Mode::Static : Mode::Animated; }
-    std::erase(s.recents, id); s.recents.insert(s.recents.begin(), id); if (s.recents.size() > 24) s.recents.resize(24); s.enabled = true; safeMode = false; refresh(); saveSoon(); say(it->name + (it->kind == Item::CharacterC ? " is on your desktop." : host.systemCursorsSupported() ? " is now your cursor." : " now rides beside your pointer."));
+    std::erase(s.recents, id); s.recents.insert(s.recents.begin(), id); if (s.recents.size() > 24) s.recents.resize(24); s.enabled = true; safeMode = false; refresh(); saveSoon(); say(it->name + (it->kind == Item::CharacterC ? " is on your desktop." : " is now your cursor."));
 }
 void App::previous() { if (history_.size() < 2) { say("There's no earlier cursor to go back to yet."); return; } history_.pop_back(); std::string id = history_.back(); history_.pop_back(); useItem(id); }
 void App::nextCharacter() { int n = (int)allSpecies().size(); useItem(allSpecies()[(speciesIndex(s.look().character) + 1) % n].id); }
