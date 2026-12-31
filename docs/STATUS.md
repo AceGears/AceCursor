@@ -32,6 +32,6 @@ Last updated for 0.4.0. Windows only: the Mac version was dropped. "Tested" mean
 - **Studio.** It edits the normal pointer. The other 16 roles of a custom cursor come from a built-in set. Cropping is automatic trimming only, and rotation is in quarter turns.
 - **Pointer reactions.** A Windows pointer image can't react to a click or hover. Click effects and characters do that instead.
 - **Drag to organize** works for reordering favorites and collections, not for the main library.
-- **Processor use.** Measured on the CI desktop: the cat asleep costs 0.7% and lying up to 2.0%, against a 0.5% idle target, and the main window open costs about 18.5% against 3%. Background use while the cat is active (2.4%) is within target. Details in `docs/PERFORMANCE.md`.
+- **Processor use.** Measured on the CI desktop with the anime cat: 0.1% asleep and 0.2 to 0.4% sitting, within the 0.5% idle target. The main window open costs about 6% against a 3% target. Walking was not sampled. Details in `docs/PERFORMANCE.md`.
 - **Signing.** Installers aren't signed, so Windows SmartScreen will warn.
 - **Updates.** There's no updater.
