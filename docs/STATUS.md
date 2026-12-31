@@ -1,6 +1,6 @@
 # What works, and how we know
 
-Last updated for 0.2.0. Windows only: the Mac version was dropped. "Tested" means a check ran and passed. "Built" means the code is there and runs, but nobody has confirmed that part on a real computer.
+Last updated for 0.3.0. Windows only: the Mac version was dropped. "Tested" means a check ran and passed. "Built" means the code is there and runs, but nobody has confirmed that part on a real computer.
 
 | Area | State | Evidence |
 |---|---|---|
@@ -8,8 +8,9 @@ Last updated for 0.2.0. Windows only: the Mac version was dropped. "Tested" mean
 | Getting the pointers back after a crash | Tested | Same test: the app is killed without warning and the originals return |
 | Install and uninstall on Windows | Tested | CI, silent install and uninstall |
 | 12 cats: walk, trot, run, clicks, scroll, hold, drag, idle play, sleep, wake | Tested | Unit tests for each reaction and the rest sequence |
-| Flat sticker artwork, jointed legs, sprung tail and ears (0.2.0) | Reviewed by eye | Frame-by-frame sheets from `ace_tool film`, `acts` and `cast`, and the web playground. Not yet judged on a real Windows desktop |
-| Planted paws don't slide | Tested | At most 0.27 px a frame at 30, 60 and 144 fps |
+| Real-cat proportions drawn in an anime style: line art, cel shading, large eyes. Jointed legs, sprung tail, ears and head, eased transitions (0.3.0) | Reviewed by eye | Frame-by-frame sheets from `ace_tool film`, `acts` and `cast`, and the web playground. Not yet judged on a real Windows desktop |
+| Planted paws don't slide | Tested | At most 0.17 px a frame at 30, 60 and 144 fps |
+| Drawing in step with the screen refresh at 50 fps and above (`DwmFlush`) | Built | Compiles for x64 and ARM64. Frame rate is read from the CI run. Smoothness on a real monitor not judged |
 | Import and export: PNG, APNG, GIF, WebP, CUR, ANI, sprite sheets, packs. Import only: SVG, JPEG, BMP, ICO | Tested, except JPEG, BMP and ICO | Round-trip tests, plus 6,000 damaged files under a memory checker |
 | Settings, profiles, favorites, collections, custom cursors | Tested | Unit tests, including damaged settings files |
 | Every page of the interface | Tested for crashes | 5,200 random clicks and keys. Layout reviewed at 980 x 660 and 1180 x 760 |

@@ -38,7 +38,8 @@ C++20 with a small software renderer, not Qt or a browser shell. The whole Windo
 - One-sided actions belong in `oneSided` so they mirror toward the viewer.
 - Legs are solved, not posed: a pose gives paw targets and `solveLeg` places the elbow, knee and hock.
 - The tail, ears, head tilt and squash run through springs in `Character::update`, so they overshoot and settle. Don't spring the paws or body.
-- Art style is flat: solid fills, no gradients, a white sticker border with a hairline. Keep markings to a few clean shapes.
+- Art style is anime cel animation on a real cat's proportions: dark line art, flat fills, one hard-edged shadow tone per form (`celLinear` and the head's radial stop), large eyes with a lash line and two highlights. No soft gradients. Keep markings to a few clean shapes.
+- Motion should feel like a cat, not a cursor: gentle acceleration, arrival that eases out, turn rates a body could manage, steps that grow from nothing (`amp` in `gaitPose`), and quintic-eased blends between actions.
 - A new animal is a `Species` entry: colors, pattern, ears, tail, proportions. A new body plan (bird, ghost) needs its own drawing function next to `drawCharacter`.
 - Artwork must fit `Character::bounds`. A test checks it.
 

@@ -114,8 +114,8 @@ static V3 solveLeg(V3 a, V3& c, float l1, float l2, V3 bend) {
     V3 b = bend - n * dot(bend, n); float bl = len(b); b = bl > 1e-3f ? b * (1 / bl) : V3{0, 0, 1};
     return a + n * x + b * h;
 }
-constexpr float HEAD_SCALE = .9f;   // the head is modelled at one size and drawn a little smaller
-constexpr float BODY_PIVOT = 9;     // height of the body's own axis when it rolls over
+constexpr float HEAD_SCALE = .80f;   // the head is modelled at one size and drawn a little smaller
+constexpr float BODY_PIVOT = 8;     // height of the body's own axis when it rolls over
 
 struct Skeleton {
     const Species& sp; const Pose& p; float heading;
@@ -128,13 +128,13 @@ struct Skeleton {
         base = b;
         float mid = (p.hipF + p.chestF) / 2 * sp.bodyLen, half = (p.chestF - p.hipF) / 2 * sp.bodyLen;
         float c = p.curl * .5f, k = std::fabs(c) > .01f ? sinf(c) / c : 1, q = std::fabs(c) > .01f ? (1 - cosf(c)) / c : 0;
-        float leg = (sp.legLen - 1) * 10;
-        float hz = p.hipZ + leg * clampf((p.hipZ - 9) / 13, 0, 1), cz = p.chestZ + leg * clampf((p.chestZ - 9) / 13, 0, 1);
+        float leg = (sp.legLen - 1) * 17;   // standing height is mostly leg, so short-legged animals sit much lower
+        float hz = p.hipZ + leg * clampf((p.hipZ - 9) / 17, 0, 1), cz = p.chestZ + leg * clampf((p.chestZ - 9) / 17, 0, 1);
         hip = place(mid - half * k, half * q, hz);
         chest = place(mid + half * k, half * q, cz);
-        midPt = place(mid, 0, (hz + cz) / 2 + p.arch);
+        midPt = place(mid, 0, (hz + cz) / 2 + p.arch + .9f * clampf((hz - 10) / 12, 0, 1));
         hipM = mul(b, -c, 0, 0); chestM = mul(b, c, 0, 0);
-        head = chest + chestM(p.headF * .95f, p.headS, p.headZ * .86f);
+        head = chest + chestM(p.headF * 1.15f, p.headS, p.headZ * .80f);
         // Illustrator's cheat: in profile the face opens a little toward the viewer.
         float away = wrapAngle(PI / 2 - (heading + c + p.headYaw));
         headM = mul(chestM, p.headYaw + .52f * sinf(away) * (1 - smooth(std::fabs(p.roll))), p.headPitch, p.headRoll);
@@ -145,7 +145,7 @@ struct Skeleton {
     }
     V3 spine(float t) const { float u = 1 - t; return hip * (u * u) + (midPt * 2 - (hip + chest) * .5f) * (2 * u * t) + chest * (t * t); }
     float radius(float t) const {
-        float r = lerp(8.7f, 9.3f, t) - sinf(t * PI) * .7f;   // deep chest, tucked waist
+        float r = lerp(7.3f, 9.0f, t) - sinf(t * PI) * 1.25f;   // deep chest, tucked belly   // deep chest, tucked waist
         return (r + p.squash * 1.1f) * sp.bodyFat * lerp(1, .95f, clampf(-p.squash, 0, 1));
     }
     V3 pawPos(int i) const {
@@ -158,8 +158,8 @@ struct Skeleton {
         V3 pivot = origin + V3{0, 0, BODY_PIVOT}; float h = dot(c - pivot, base.u) + BODY_PIVOT; return c - base.u * h;
     }
     V3 shoulder(int i) const {
-        float s = (i % 2 ? 1 : -1) * 4.7f * sp.bodyFat;
-        return i < 2 ? chest + chestM(1.f, s, -3.5f) : hip + hipM(-1.5f, s * 1.2f, -1.5f);
+        float s = (i % 2 ? 1 : -1) * 4.0f * sp.bodyFat;
+        return i < 2 ? chest + chestM(1.f, s, -3.f) : hip + hipM(-1.5f, s * 1.2f, -1.f);
     }
     M3 base; V3 midPt;
 };
@@ -178,11 +178,12 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
     plutovg_canvas_set_opacity(cv, st.opacity);
     const bool neon = sp.pattern == Pattern::Neon;
     Color line = st.outlineColor.a > 0 ? st.outlineColor : sp.outline;
-    float ow = 2.2f * st.outline * std::pow(scale, .8f);   // a sticker border, so the cat reads on any desktop
+    float ow = 1.15f * st.outline * std::pow(scale, .8f);   // line art
     Color fur = sp.fur, lite = mix(fur, {1, 1, 1}, neon ? .10f : .22f), shade = mix(fur, sp.dark, .75f);
     const bool darkCoat = lum(sp.fur) < .26f;
-    Color border = st.outlineColor.a > 0 ? st.outlineColor : neon ? line : Color{1, 1, 1};
-    Color inner = darkCoat ? mix(sp.fur, {1, 1, 1}, .20f) : mix(sp.fur, shade, .55f);   // quiet lines where one flat shape overlaps another
+    Color inner = darkCoat ? mix(sp.fur, {1, 1, 1}, .24f) : mix(line, shade, .30f);   // inner line art where one form overlaps another
+    Color shadowC = darkCoat ? Color{0, 0, 0, .36f} : Color{.22f, .10f, .32f, neon ? .28f : .19f};   // one hard-edged shadow tone, as in cel animation
+    auto celLinear = [&](V2 c, V2 n, float r, float cut) { plutovg_gradient_stop_t gs[4] = {{0, pv(shadowC.alpha(0))}, {cut, pv(shadowC.alpha(0))}, {cut + .04f, pv(shadowC)}, {1, pv(shadowC)}}; plutovg_canvas_set_linear_gradient(cv, c.x - n.x * r, c.y - n.y * r, c.x + n.x * r, c.y + n.y * r, PLUTOVG_SPREAD_METHOD_PAD, gs, 4, nullptr); plutovg_canvas_paint(cv); };
 
     // ---- ground shadow ----
     if (st.shadow > 0) {
@@ -201,50 +202,50 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
     const V2 headO = hc0 - (hc0 - bodyO) * HEAD_SCALE; const float headK = bodyK * HEAD_SCALE;
     auto headSpace = [&](bool on) { a.o = on ? headO : bodyO; a.k = on ? headK : bodyK; };
     Ball body[9]; for (int i = 0; i < 9; i++) { float t = i / 8.f; body[i] = {sk.spine(t), sk.radius(t)}; }
-    Ball neck[2] = {{sk.chest + sk.chestM(2, 0, 1.5f), 7.7f * sp.bodyFat}, {sk.chest + (sk.head - sk.chest) * .78f, 6.8f}};
+    Ball neck[2] = {{sk.chest + sk.chestM(2, 0, 1.5f), 6.7f * sp.bodyFat}, {sk.chest + (sk.head - sk.chest) * .8f, 5.5f}};
     float R = sk.R, ck = sp.cheeks;
     auto hp = [&](float f, float s, float u) { return sk.head + sk.headM(f, s, u); };
-    Ball skull[3] = {{hp(0, -2.6f, 1), R * .93f}, {hp(0, 0, 1.2f), R * .95f}, {hp(0, 2.6f, 1), R * .93f}};
-    Ball cheekL[2] = {{hp(2.5f, 0, -3.5f), R * .78f}, {hp(2.4f, -5.0f * ck, -4.6f), R * .60f * (.75f + .25f * ck)}};
-    Ball cheekR[2] = {cheekL[0], {hp(2.4f, 5.0f * ck, -4.6f), cheekL[1].r}};
+    Ball skull[3] = {{hp(0, -3.3f, 1), R * .90f}, {hp(0, 0, 1.0f), R * .93f}, {hp(0, 3.3f, 1), R * .90f}};
+    Ball cheekL[2] = {{hp(2.5f, 0, -3.5f), R * .78f}, {hp(2.4f, -6.0f * ck, -4.8f), R * .58f * (.75f + .25f * ck)}};
+    Ball cheekR[2] = {cheekL[0], {hp(2.4f, 6.0f * ck, -4.8f), cheekL[1].r}};
     float sn = sp.snout;
-    Ball muzzle[2] = {{hp(R * .60f, 0, -6.2f), 5.2f + sn}, {hp(R * .80f + sn * 7.5f, 0, -6.0f - sn * .6f), 4.0f - sn * .2f}};
+    Ball muzzle[2] = {{hp(R * .63f, 0, -6.2f), 5.4f + sn}, {hp(R * .85f + sn * 7.5f, 0, -6.0f - sn * .6f), 4.2f - sn * .2f}};
 
     // Legs: shoulder or hip, a bending joint, then wrist or hock, then the paw.
     struct Leg { Ball b[4]; int n; Ball paw[2]; float d; int i; } legs[4];
     for (int i = 0; i < 4; i++) {
-        bool front = i < 2; Leg& L = legs[i]; L.i = i; float side = i % 2 ? 1.f : -1.f, fat = std::sqrt(sp.bodyFat), ll = lerp(1, sp.legLen, .8f);
+        bool front = i < 2; Leg& L = legs[i]; L.i = i; float side = i % 2 ? 1.f : -1.f, fat = std::sqrt(sp.bodyFat), ll = lerp(1, sp.legLen, .92f);
         const M3& m = front ? sk.chestM : sk.hipM;
-        V3 root = sk.shoulder(i), paw = sk.pawPos(i) + sk.base.u * 2.5f, joint, end;
+        V3 root = sk.shoulder(i), paw = sk.pawPos(i) + sk.base.u * 2.2f, joint, end;
         float up = clampf(sk.p.paw[i][2] / 8, 0, 1);            // a lifted paw droops at the wrist
         if (front) {
             end = paw + m(-.9f - up * 1.2f, 0, 2.7f);
-            joint = solveLeg(root, end, 8.4f * ll, 9.3f * ll, m(-1, side * .12f, .15f));
-            L.b[0] = {root, 5.0f * fat}; L.b[1] = {joint, 3.5f * fat}; L.b[2] = {end, 2.75f * fat}; L.n = 3;
+            joint = solveLeg(root, end, 9.9f * ll, 10.9f * ll, m(-1, side * .12f, .15f));
+            L.b[0] = {root, 4.4f * fat}; L.b[1] = {joint, 2.55f * fat}; L.b[2] = {end, 1.95f * fat}; L.n = 3;
             paw = end + m(.9f + up * 1.2f, 0, -2.7f);
         } else {
-            end = paw + m(-3.0f, 0, 5.6f - up * 1.5f);          // the hock
-            joint = solveLeg(root, end, 9.6f * ll, 9.4f * ll, m(1, side * .18f, .45f));
-            L.b[0] = {root, 7.3f * fat}; L.b[1] = {joint, 4.3f * fat}; L.b[2] = {end, 2.7f * fat}; L.b[3] = {end + (paw - end) * .8f, 2.7f * fat}; L.n = 4;
-            paw = end + m(3.0f, 0, -5.6f + up * 1.5f);
+            end = paw + m(-3.2f, 0, 6.8f - up * 1.6f);          // the hock
+            joint = solveLeg(root, end, 11.2f * ll, 10.6f * ll, m(1, side * .18f, .45f));
+            L.b[0] = {root, 6.6f * fat}; L.b[1] = {joint, 3.2f * fat}; L.b[2] = {end, 1.9f * fat}; L.b[3] = {end + (paw - end) * .8f, 1.9f * fat}; L.n = 4;
+            paw = end + m(3.2f, 0, -6.8f + up * 1.6f);
         }
-        L.paw[0] = {paw + m(-.3f, 0, 0), 3.3f * fat}; L.paw[1] = {paw + m(2.9f, 0, -.35f), 3.25f * fat};
+        L.paw[0] = {paw + m(-.3f, 0, 0), 2.6f * fat}; L.paw[1] = {paw + m(2.5f, 0, -.3f), 2.5f * fat};
         L.d = Artist::depth({root.x, root.y, 0}) + (i % 2 ? .01f : 0) + (front ? 1.f : 0);
         if (paw.z > 12) L.d += (paw.y - sk.chest.y) * 1.2f + (dot(m.s, VIEW) * side > .1f ? 9 : -4);
     }
-    Ball tail[10]; int tn = 10; float tr = 2.6f, tl = 5.1f; bool taper = true;
+    Ball tail[10]; int tn = 10; float tr = 2.6f, tl = 5.7f; bool taper = true;
     switch (sp.tail) {
         case Tail::Plush: tr = 5.2f; tl = 4.9f; break; case Tail::Bushy: tr = 6.2f; tl = 5.0f; break;
         case Tail::Curled: tr = 4.2f; tl = 3.0f; break; case Tail::Stub: tr = 4.4f; tl = 1.5f; tn = 3; taper = false; break; default: break;
     }
     {
-        V3 q = sk.hip + sk.hipM(-7.2f * sp.bodyFat, 0, 2.6f);
+        V3 q = sk.hip + sk.hipM(-6.4f * sp.bodyFat, 0, 2.2f);
         if (sp.tail == Tail::Stub) q = sk.hip + sk.hipM(-8.4f * sp.bodyFat, 0, 2.5f);
         float pitch = p.tailPitch, yaw = p.tailYaw + PI, curl = p.tailCurl;
         if (sp.tail == Tail::Curled) { pitch = std::max(pitch, 1.25f); curl = .42f; }
         for (int i = 0; i < tn; i++) {
             float t = (float)i / (tn - 1), r = tr;
-            if (sp.tail == Tail::Slim) r = lerp(3.3f, 2.0f, t);
+            if (sp.tail == Tail::Slim) r = lerp(2.7f, 1.6f, t);
             else if (taper) r = tr * (.52f + .62f * sinf(clampf(t * 1.12f, 0, 1) * PI * .78f + .15f)) * (t > .9f ? .72f : 1);
             tail[i] = {q, r};
             float sway = p.tailWave * sinf(p.tailPhase - t * 2.6f) * (.3f + t);
@@ -262,7 +263,7 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
     struct EarShape { V2 pt[9]; V2 in[7]; int n = 0, m = 0; bool front = false; float d = 0; Ball cone[2]; } ears[2];
     for (int e = 0; e < 2; e++) {
         float sd = e ? 1 : -1, back = e ? p.earR : p.earL; EarShape& E = ears[e];
-        float h = 14.5f, w = 7.0f, az = .62f; float lean = .30f;
+        float h = 16.5f, w = 7.6f, az = .64f; float lean = .32f;
         switch (sp.ears) {
             case Ear::Large: h = 15.5f; w = 7.3f; az = .66f; break; case Ear::Round: h = 7.2f; w = 6.2f; az = .78f; break;
             case Ear::Folded: h = 5.2f; w = 6.4f; az = .62f; break; case Ear::Long: h = 27; w = 5; az = .34f; lean = .14f; break;
@@ -310,7 +311,7 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
     };
     float glow = std::max(st.glow, neon ? .55f : 0.f);
     if (glow > 0) { Color g = st.glow > 0 ? st.glowColor : line; for (int i = 4; i >= 1; i--) silhouette(ow + i * 1.6f * scale * (.6f + glow), g.alpha(.085f * glow * (5 - i) * .8f)); }
-    if (ow > .05f) { silhouette(ow + .75f * std::pow(scale, .5f), Color{.08f, .07f, .12f, .26f}); silhouette(ow, border); }   // hairline keeps a white border visible on white
+    if (ow > .05f) { if (glow <= 0) silhouette(ow + 1.0f * std::pow(scale, .6f), Color{1, 1, 1, darkCoat ? .62f : .34f}); silhouette(ow, line); }   // a pale halo keeps dark coats readable on dark desktops
 
     // ---- colour helpers ----
     bool points = sp.pattern == Pattern::Pointed, panda = sp.pattern == Pattern::RedPanda, tux = sp.pattern == Pattern::Tuxedo;
@@ -330,6 +331,20 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
         if (sp.pattern == Pattern::Mask && tn > 3) seg(tn - 3, 3, sp.belly);
         if (neon) for (int i = 2; i < tn - 1; i += 2) seg(i, 1, (i % 4 ? sp.patch : sp.stripe));
         if (sp.tail == Tail::Stub && !sp.isCat) { a.sweep(tail + 1, 2); a.fill(sp.belly); }
+    };
+    // Cel shadow that follows the form: whatever a limb does not cover once it is slid toward the light.
+    // The caller clips to the limb first. Each piece is convex, so "outside it" is one even-odd clip.
+    auto celForm = [&](const Ball* b, int n, float amount) {
+        const V2 light{-.55f, -.83f};
+        plutovg_canvas_set_fill_rule(cv, PLUTOVG_FILL_RULE_EVEN_ODD);
+        for (int i = 0; i + 1 < n; i++) {
+            SBall p{a.scr(b[i].p), b[i].r * a.k}, q{a.scr(b[i + 1].p), b[i + 1].r * a.k};
+            p.p = p.p + light * (p.r * amount + .35f * a.k); q.p = q.p + light * (q.r * amount + .35f * a.k);
+            plutovg_path_reset(a.path); plutovg_path_add_rect(a.path, a.o.x - 400 * a.k, a.o.y - 400 * a.k, 800 * a.k, 800 * a.k); a.hull(p, q);
+            plutovg_canvas_clip_path(cv, a.path);
+        }
+        plutovg_canvas_set_fill_rule(cv, PLUTOVG_FILL_RULE_NON_ZERO);
+        setColor(cv, shadowC); plutovg_canvas_paint(cv);
     };
     auto drawLeg = [&](Leg& L) {
         bool front = L.i < 2; V3 out = (front ? sk.chestM.s : sk.hipM.s) * (L.i % 2 ? 1.f : -1.f);
@@ -352,6 +367,8 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
             a.line(q, 3, 1.35f, (neon && k ? sp.patch : sp.stripe).alpha(neon ? 1 : .75f * (1 - dim))); }
         a.sweep(L.paw, 2); Color pd = mix(pc, mix(pc, line, .45f), dim);
         setColor(cv, pd); plutovg_canvas_fill_path(cv, a.path);
+        plutovg_canvas_save(cv); plutovg_path_reset(a.path); a.addSweep(L.b, L.n); a.addSweep(L.paw, 2); plutovg_canvas_clip_path(cv, a.path);
+        celForm(L.b, L.n, .40f); plutovg_canvas_restore(cv);
     };
     auto drawBody = [&] {
         contour(body, 9); plutovg_canvas_save(cv);
@@ -378,9 +395,10 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
                 for (int j = 0; j + 1 < n; j++) a.line(q + j, 2, (neon ? 1.6f : 2.7f) * (1 - j * .15f), neon && i % 2 ? sp.patch : sp.stripe); }
             V2 q[7]; int n = 0; for (int i = 0; i < 7; i++) { float t = i / 6.f; M3 m = spineM(t); if (dot(m.u, VIEW) > 0) q[n++] = a.scr(sk.spine(t) + m.u * sk.radius(t)); }
             if (neon) a.line(q, n, 1.6f, sp.stripe); }
+        { V2 h = a.scr(sk.hip), c = a.scr(sk.chest), d = c - h; float L = len(d); V2 n = L > 6 * scale ? V2{-d.y / L, d.x / L} : V2{.35f, .94f}; if (n.y < 0) n = n * -1; celLinear((h + c) * .5f, n, sk.radius(.5f) * scale * 1.3f, .58f); }
         plutovg_canvas_restore(cv);
-        // chest fluff
-        if ((sp.fluff > .5f || sp.pattern == Pattern::Mask) && dot(sk.chestM.f, VIEW) > .1f) for (int i = -2; i <= 2; i++) { V3 b = sk.chest + sk.chestM(sk.radius(1) * .9f, i * 3.1f, -2 - (2 - std::abs(i)) * 1.8f); V2 q[3] = {a.scr(b + sk.chestM.s * -1.8f), a.scr(b + V3{0, 0, -4.5f}), a.scr(b + sk.chestM.s * 1.8f)}; a.poly(q, 3, .8f * scale, sp.belly); }
+        // chest tuft
+        if ((sp.isCat || sp.pattern == Pattern::Mask) && dot(sk.chestM.f, VIEW) > .1f) for (int i = (sp.fluff > .5f ? -2 : -1); i <= (sp.fluff > .5f ? 2 : 1); i++) { V3 b = sk.chest + sk.chestM(sk.radius(1) * .9f, i * 3.1f, -2 - (2 - std::abs(i)) * 1.8f); V2 q[3] = {a.scr(b + sk.chestM.s * -1.8f), a.scr(b + V3{0, 0, -4.5f}), a.scr(b + sk.chestM.s * 1.8f)}; a.poly(q, 3, .8f * scale, sp.belly); }
     };
     auto drawEar = [&](EarShape& E) {
         Color c = points || sp.ears == Ear::Floppy ? sp.stripe : panda ? sp.patch : sp.pattern == Pattern::Mask && !strcmp(sp.id, "fox") ? sp.stripe : fur;
@@ -412,7 +430,7 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
                 blob(a, D(0, .98f, 1.35f * aw, 5.2f), s1); blob(a, D(-.30f, .92f, 1.25f * aw, 4.4f, .10f), s2); blob(a, D(.30f, .92f, 1.25f * aw, 4.4f, -.10f), s2);
                 for (int s = -1; s <= 1; s += 2) { blob(a, D(s * 1.18f, .02f, 5, 1.15f * aw, s * .22f), s1); blob(a, D(s * 2.3f, .75f, 1.6f, 5, s * -.4f), s1); }
                 blob(a, D(PI, 1.0f, 1.6f, 6), s1); break; }
-            case Pattern::Calico: blob(a, D(-.85f, .60f, 9.5f, 9, .2f), sp.patch, 2.5f); blob(a, D(.95f, .62f, 9, 9.5f, -.2f), sp.stripe, 2.5f); blob(a, D(2.6f, .4f, 8, 8), sp.patch); break;
+            case Pattern::Calico: blob(a, D(-1.0f, .95f, 8, 7.5f, .2f), sp.patch, 2.5f); blob(a, D(1.1f, .95f, 7.5f, 8, -.2f), sp.stripe, 2.5f); blob(a, D(2.6f, .4f, 8, 8), sp.patch); break;
             case Pattern::Pointed: { int ragdoll = sp.fluff > .5f; blob(a, D(0, .0f, 13, 11.5f), mix(fur, sp.stripe, .42f)); blob(a, D(0, -.12f, 10, 9.6f), mix(fur, sp.stripe, ragdoll ? .6f : .78f)); if (ragdoll) { blob(a, D(0, .15f, 2.6f, 11), sp.belly); blob(a, D(0, -.55f, 8, 6), sp.belly); } break; }
             case Pattern::Tuxedo: blob(a, D(0, -.52f, 8.6f, 6.6f), sp.belly); blob(a, D(0, .05f, 2.0f, 8), sp.belly); break;
             case Pattern::Bicolor: blob(a, D(0, .25f, 3.4f, 15), sp.belly); blob(a, D(0, -.45f, 10, 7.5f), sp.belly); break;
@@ -420,6 +438,7 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
             case Pattern::RedPanda: for (int s = -1; s <= 1; s += 2) { blob(a, D(s * .95f, -.18f, 5.6f, 5), sp.patch); blob(a, D(s * .55f, .55f, 3.2f, 1.9f), sp.patch); blob(a, D(s * .62f, -.35f, 1.7f, 6, s * .25f), sp.stripe); } blob(a, D(0, -.45f, 7, 5.5f), sp.patch); break;
             default: blob(a, D(0, -.5f, 7.6f, 5.8f), mix(fur, sp.belly, .8f)); break;
         }
+        { float cx = hc.x - hr * .24f, cy = hc.y - hr * .34f, cr = hr * 1.5f; plutovg_gradient_stop_t gs[4] = {{0, pv(shadowC.alpha(0))}, {.80f, pv(shadowC.alpha(0))}, {.825f, pv(shadowC)}, {1, pv(shadowC)}}; plutovg_canvas_set_radial_gradient(cv, cx, cy, cr, cx, cy, 0, PLUTOVG_SPREAD_METHOD_PAD, gs, 4, nullptr); plutovg_canvas_paint(cv); }
         plutovg_canvas_restore(cv);
         if (sp.ears == Ear::Folded || sp.ears == Ear::Floppy) for (auto& E : ears) { plutovg_path_reset(a.path); V2* q = E.pt; plutovg_path_move_to(a.path, q[0].x, q[0].y); for (int i = 1; i < E.n; i++) plutovg_path_line_to(a.path, q[i].x, q[i].y); plutovg_path_close(a.path); setColor(cv, inner); plutovg_canvas_set_line_width(cv, 1.6f * scale + 2 * gm); plutovg_canvas_set_line_join(cv, PLUTOVG_LINE_JOIN_ROUND); plutovg_canvas_stroke_path(cv, a.path); drawEar(E); }
 
@@ -432,23 +451,26 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
         }
         for (int s = -1; s <= 1; s += 2) {
             float lid = clampf(s < 0 ? p.lidL : p.lidR, 0, 1), es = sp.eyeSize;
-            float ew = 4.5f * es, eh = 5.0f * es; if (!sp.isCat) { ew *= .84f; eh *= .84f; }
+            float ew = 5.0f * es, eh = 5.9f * es; if (!sp.isCat) { ew *= .84f; eh *= .84f; }
             Decal d = D(s * .50f, .02f, ew, eh); if (d.facing < .10f) continue;
             // Flatten the vertical slightly less than true projection: eyes carry the expression.
             float fade = clampf((d.facing - .10f) * 6, 0, 1);
             Color lineC = mix(line, {0, 0, 0}, .25f); if (neon) lineC = Color::hex(0x0a0718);
             if (lid > .86f) { V2 q[3] = {d.at(-1.02f, .02f), d.at(0, -.48f), d.at(1.02f, .02f)}; a.line(q, 3, 1.45f, (neon ? sp.eye : lineC).alpha(fade)); continue; }
             plutovg_canvas_save(cv); plutovg_canvas_set_opacity(cv, st.opacity * fade);
-            Decal rim = D(s * .50f, .02f, ew + .95f, eh + .95f); 
+            Decal rim = D(s * .50f, .02f, ew + .6f, eh + .6f); rim.c = rim.at(0, .09f);   // heavier on top, like a lash line
             auto lidPath = [&](const Decal& q) { plutovg_path_reset(a.path); for (int i = 0; i < 30; i++) { float t = i * 2 * PI / 30, x = cosf(t), y = sinf(t); float top = 1 - 1.75f * lid; if (y > 0) y = std::min(y, std::max(top, -.7f) + .12f * (1 - x * x)); V2 v = q.at(x, y); if (i) plutovg_path_line_to(a.path, v.x, v.y); else plutovg_path_move_to(a.path, v.x, v.y); } plutovg_path_close(a.path); };
             lidPath(rim); a.fill(lineC);
             lidPath(d); a.fill(sp.eye);
             plutovg_canvas_clip_path(cv, a.path);
+            { Decal top = d; top.c = d.at(0, .62f); top.ex = d.ex * 1.2f; top.ey = d.ey * .78f; blob(a, top, mix(sp.eye, Color::hex(0x10142a), .34f)); Decal low = d; low.c = d.at(0, -.80f); low.ex = d.ex * .66f; low.ey = d.ey * .32f; blob(a, low, mix(sp.eye, {1, 1, 1}, .5f)); }   // deep above, bright below
             float lx = clampf(p.lookX, -1, 1) * .22f, ly = clampf(p.lookY, -1, 1) * .20f;
             float pw = (sp.isCat ? lerp(.16f, .52f, clampf(p.pupil, 0, 1)) : .78f), ph = sp.isCat ? lerp(.74f, .80f, p.pupil) : .82f;
             Decal pu = d; pu.c = d.at(lx, ly); pu.ex = d.ex * pw; pu.ey = d.ey * ph; blob(a, pu, neon ? Color::hex(0x07111f) : Color::hex(0x15101a));
-            Decal h1 = d; h1.c = d.at(-.30f + lx * .5f, .38f + ly * .5f); h1.ex = d.ex * .30f; h1.ey = d.ey * .28f; blob(a, h1, {1, 1, 1, .96f});
+            Decal h1 = d; h1.c = d.at(-.32f + lx * .5f, .42f + ly * .5f); h1.ex = d.ex * .31f; h1.ey = d.ey * .27f; blob(a, h1, {1, 1, 1, .97f});
+            h1.c = d.at(.36f + lx * .5f, -.38f + ly * .5f); h1.ex = d.ex * .15f; h1.ey = d.ey * .13f; blob(a, h1, {1, 1, 1, .9f});
             plutovg_canvas_restore(cv);
+            { float ty = std::min(1.f, std::max(1 - 1.75f * lid, -.7f) + .12f) + .06f, o = (float)s; V2 q[3] = {d.at(-o * 1.0f, ty - .62f), d.at(o * .1f, ty + .04f), d.at(o * 1.12f, ty - .62f)}; a.line(q, 3, 1.25f, lineC.alpha(fade)); V2 fl[2] = {q[2], d.at(o * 1.42f, ty - .34f)}; a.line(fl, 2, 1.0f, lineC.alpha(fade)); }   // upper lash with a flick at the outer corner
             if (p.brow != 0) { Decal b = D(s * .46f, .44f, 2.6f, 1); V2 q[2] = {b.at(-1, p.brow * -s * .8f), b.at(1, p.brow * s * .8f)}; a.line(q, 2, 1.2f, inner); }
         }
         // muzzle
@@ -466,6 +488,7 @@ void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, floa
                 V2 stem[2] = {n.at(0, -.7f), mo.at(0, .4f)}; a.line(stem, 2, .8f, ml);
                 for (int s = -1; s <= 1; s += 2) { V2 q[3] = {mo.at(0, .4f), mo.at(s * 1.55f, -1.05f + p.mouth), mo.at(s * 3.1f, .15f + p.mouth * .5f)}; a.line(q, 3, .95f, ml); }
                 V2 t[7] = {n.at(-1, .55f), n.at(-.4f, .85f), n.at(.4f, .85f), n.at(1, .55f), n.at(.42f, -.55f), n.at(0, -.95f), n.at(-.42f, -.55f)}; a.poly(t, 7, .6f * scale, sp.nose);
+                if (sp.isCat && scale > .45f) for (int w = -1; w <= 1; w += 2) for (int i = 0; i < 2; i++) { V3 b = C + hm(R * .80f, w * R * .46f, -R * .36f - i * 1.5f), e = b + hm(.5f, w * (10.5f - i * 1.5f), 1.8f - i * 3.4f); if (dot(norm(b - C), VIEW) < .05f) continue; V2 q[2] = {a.scr(b), a.scr(e)}; a.line(q, 2, .45f, darkCoat ? Color{1, 1, 1, .85f} : line.alpha(.65f)); }
             }
         }
     };

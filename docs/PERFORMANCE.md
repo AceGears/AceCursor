@@ -25,4 +25,6 @@ Working set was 12.4 MB in the background and 21.5 MB with the window open. Draw
 | Start in under 2 seconds | Not measured |
 | Added pointer delay | None by design: the system draws the pointer, and no mouse hook is installed |
 
+Drawing the 0.3.0 artwork alone, on the Linux build machine (`ace_tool bench x`): 0.84 ms mean and 1.8 ms worst at 1x, 1.28 ms mean at 1.5x, 1.72 ms mean at 2x. The budget is 2 ms at 1x.
+
 Drawing is on the processor, so graphics use is only the system compositing two small windows. `ace_tool bench x` times the artwork alone.

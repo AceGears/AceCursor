@@ -21,7 +21,7 @@ constexpr float CAM_COS = 0.893f;
 // Every member is a float so poses can be blended component-wise.
 // Local axes: f = forward, s = side (+ is the character's right), z = up.
 struct Pose {
-    float hipF = -14, hipZ = 23.5f, chestF = 13, chestZ = 24.5f, arch = 0;
+    float hipF = -17, hipZ = 26, chestF = 15, chestZ = 26.5f, arch = 0;
     float curl = 0;       // total horizontal bend of the spine, radians
     float roll = 0;       // roll about the spine (lying on side/back)
     float lift = 0;       // whole body off the ground
@@ -29,7 +29,7 @@ struct Pose {
     float headF = 10, headS = 0, headZ = 15.5f;
     float headYaw = 0, headPitch = 0, headRoll = 0;
     // Paws: 0 front-left, 1 front-right, 2 hind-left, 3 hind-right.
-    float paw[4][3] = {{14, -5, 0}, {14, 5, 0}, {-15.5f, -5.5f, 0}, {-15.5f, 5.5f, 0}};
+    float paw[4][3] = {{16, -4.2f, 0}, {16, 4.2f, 0}, {-18.5f, -4.8f, 0}, {-18.5f, 4.8f, 0}};
     float tailPitch = 0.7f, tailYaw = 0, tailCurl = 0.28f, tailBend = 0, tailWave = 0.10f, tailPhase = 0;
     float earL = 0, earR = 0;             // + = rotated back / flattened
     float lidL = 0, lidR = 0;             // 0 open, 1 closed
