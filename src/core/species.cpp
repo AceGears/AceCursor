@@ -9,6 +9,16 @@ const std::vector<Species>& allSpecies() {
             Species s{id, name, per, H(fur), H(belly), H(dark), H(stripe), H(patch), H(ear), H(nose), H(eye), H(line), p};
             v.push_back(s); return v.back();
         };
+        // The anime cats share one set of drawn frames; each is a recolor of the fur.
+        auto anime = [&](const char* id, const char* name, const char* per, float hue, float sat, float val, uint32_t line) {
+            Species s{id, name, per, H(0xF2A04B), H(0xFFF1DC), H(0xD07A2C), H(0xC9651F), H(0xFFFFFF), H(0xF7B7A3), H(0xE98F8A), H(0x4CAF50), H(line), Pattern::Tabby};
+            s.sprite = true; s.coatHue = hue; s.coatSat = sat; s.coatVal = val; v.push_back(s);
+        };
+        anime("anime-mikan", "Mikan", "Orange tabby. Bright, curious, always nearby", 0, 1, 1, 0x5A2E12);
+        anime("anime-gin", "Gin", "Silver tabby. Cool-headed and watchful", 0, .07f, 1.0f, 0x35353C);
+        anime("anime-kinako", "Kinako", "Cream tabby. Soft, sleepy, fond of sunbeams", .01f, .5f, 1.1f, 0x6B4A2A);
+        anime("anime-kuri", "Kuri", "Chestnut tabby. Steady and a little stubborn", -.015f, .78f, .62f, 0x3A2212);
+        anime("anime-sumi", "Sumi", "Smoke tabby. Quiet as ink, quick as a shadow", 0, .1f, .42f, 0x1C1C22);
         cat("orange-tabby", "Orange Tabby", "Sunny, bold, first to the food bowl", 0xF2A04B, 0xFFF1DC, 0xD07A2C, 0xC9651F, 0xFFFFFF, 0xF7B7A3, 0xE88A84, 0x7CB342, 0x4A2A17, Pattern::Tabby);
         cat("black", "Black Cat", "Quiet, watchful, sudden", 0x34323D, 0x45424F, 0x1F1D26, 0x24222B, 0xFFFFFF, 0x7A5C6E, 0x5C4A57, 0xF4C430, 0x0E0D12, Pattern::Solid);
         cat("white", "White Cat", "Poised and a little vain", 0xFAF7F2, 0xFFFFFF, 0xD9D2CB, 0xE4DDD6, 0xFFFFFF, 0xF6BFC0, 0xF0989C, 0x5AA9E6, 0x5B5058, Pattern::Solid).fluff = .3f;

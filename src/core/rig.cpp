@@ -168,7 +168,8 @@ V2 pawPosition(const Species& sp, const Pose& p, float heading, int paw, float s
     return {q.x * scale, (q.y * CAM_SIN - q.z * CAM_COS) * scale};
 }
 
-void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, float heading, V2 ground, float scale, const DrawStyle& st) {
+void drawCharacter(plutovg_canvas_t* cv, const Species& src, const Pose& p, float heading, V2 ground, float scale, const DrawStyle& st, const SpriteView* view) {
+    if (src.sprite) { drawSprite(cv, src, view ? *view : spriteStill(p, heading), ground, scale, st); return; }
     Species sp = src;
     if (st.grade.brightness != 1 || st.grade.saturation != 1 || st.grade.contrast != 1 || st.grade.tint.a > 0)
         for (Color* c : {&sp.fur, &sp.belly, &sp.dark, &sp.stripe, &sp.patch, &sp.ear}) *c = apply(st.grade, *c);

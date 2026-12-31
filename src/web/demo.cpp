@@ -13,6 +13,7 @@ E(name) const char* name_(int i) { return allSpecies()[(size_t)i].name; }
 E(mood) const char* mood_(int i) { return allSpecies()[(size_t)i].personality; }
 E(pick) void pick_(int i) { C.setSpecies(i); C.play(Act::Hop); }
 E(play) void play_(int a) { C.play((Act)a); }
+E(can) int can_(int i, int a) { return Character::supports((Act)a, allSpecies()[(size_t)i]); }
 E(act) const char* act_() { return actName(C.act()); }
 E(fx) void fx_(int i, int on) { X[(size_t)i].on = on != 0; }
 E(move) void move_(float x, float y) { P.pos = {x, y}; }
@@ -22,4 +23,4 @@ E(place) void place_(float x, float y) { C.teleport({x, y}); P.pos = {x + 40, y}
 // Advances one frame and draws it. Returns premultiplied BGRA pixels.
 E(frame) const void* frame_(float dt, int w, int h, float dpr, float size) {
     if (S.width() != w || S.height() != h) S.reset(w, h); else S.clear(); M.size = size; M.followDistance = 34 * size; T += dt; C.update(dt, P, M, Mode::Companion); F.update(dt, P.pos, P.leftDown || P.doubleClick, X.data(), 1.2f); P.leftDown = P.doubleClick = 0; auto c = S.canvas(); plutovg_canvas_reset_matrix(c); plutovg_canvas_scale(c, dpr, dpr); F.draw(c, {0, 0}); C.drawAt(c, C.pos(), C.scale(), D); return rgba(S); }
-E(thumb) const void* thumb_(int i, int n) { static Surface t; t.reset(n, n); auto& s = allSpecies()[(size_t)i]; Pose p = Character::sample(Act::Sit, .4f, 0, 0, s); drawCharacter(t.canvas(), s, p, .72f, {n * .46f, n * .92f}, n / 88.f * (s.ears == Ear::Long ? .82f : 1), D); return rgba(t); }
+E(thumb) const void* thumb_(int i, int n) { static Surface t; t.reset(n, n); auto& s = allSpecies()[(size_t)i]; Pose p = Character::sample(Act::Sit, .4f, 0, 0, s); drawCharacter(t.canvas(), s, p, .72f, {n * (s.sprite ? .58f : .46f), n * .92f}, s.sprite ? n / 110.f : n / 88.f * (s.ears == Ear::Long ? .82f : 1), D); return rgba(t); }

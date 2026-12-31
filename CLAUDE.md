@@ -15,7 +15,9 @@ A premium cursor manager and desktop companion for Windows 10 and 11. There is n
 | Path | What it holds |
 |---|---|
 | `src/core/gfx` | plutovg helpers, color, surfaces |
-| `src/core/rig`, `species` | The 3D skeleton drawn as vector art, and the 19 characters |
+| `src/core/sprite` | The anime cats: finished 2D frames from one embedded pack, scaled, recolored and copied to the screen |
+| `src/core/rig`, `species` | The classic characters: a 3D skeleton drawn as vector art. `species` lists all 24 characters |
+| `assets/characters` | Source sheets for the drawn cats and the `.acsp` pack built from them |
 | `src/core/behavior` | State machine, gaits, steering, idle choice |
 | `src/core/cursors` | 33 procedural cursor sets, 17 roles each |
 | `src/core/effects`, `audio` | Particles and trails, synthesized sound |
@@ -29,7 +31,7 @@ A premium cursor manager and desktop companion for Windows 10 and 11. There is n
 Core and UI never include an OS header.
 
 ## Why this stack
-C++20 with a small software renderer, not Qt or a browser shell. The whole Windows app is about 2 MB and uses under 3 MB of private memory, and every page can be drawn and tested without a display. Settings are JSON, not SQLite: the data is a few kilobytes, read once and written whole with a backup.
+C++20 with a small software renderer, not Qt or a browser shell. The whole Windows app is about 3.3 MB (1 MB of that is the drawn cat), and every page can be drawn and tested without a display. Settings are JSON, not SQLite: the data is a few kilobytes, read once and written whole with a backup.
 
 ## How characters work
 - `Pose` is a flat list of floats, so any two poses blend. New fields must be floats.
@@ -44,6 +46,17 @@ C++20 with a small software renderer, not Qt or a browser shell. The whole Windo
 - Artwork must fit `Character::bounds`. A test checks it.
 
 **Animation quality:** weight shifts before a move, eyes and ears lead the head, the tail follows late, nothing loops in lockstep, every action can be interrupted, eight headings look right, and it reads on both light and dark. Stills hide bad motion, so before committing look at `ace_tool film` (consecutive frames of a scripted pointer), `acts` (every action) and `cast` (every character on light and dark).
+
+## How the anime cats work
+The owner chose 2D anime drawings over code-drawn art. The default cat (Mikan) and its four coat colors are frames generated with SpriteCook on the owner's account, then packed by `tools/pack_sprites.py`. Asset ids are in `assets/characters/anime-tabby/spritecook-assets.json`.
+- `Species::sprite` marks a drawn character. `drawCharacter` hands it to `drawSprite`. The rig pose is still computed, but only its `lift` is used.
+- Four clips: walk (12 drawings), sit (16), lie down and sleep (16), swat (12). `Character::spriteRaw` maps an action to a drawing. `Character::supports` says which actions have art; the interface hides the rest.
+- Drawings are held, never blended into each other, because blending two drawings of a leg shows two legs. Only a change of action cross-fades, for a tenth of a second.
+- The walk advances by distance: 40.5 units a cycle, measured from the planted paws. There is no run art, so faster travel stretches the walk.
+- The art is a side view. The cat faces left or right and turns with a quick flip. There are no other headings.
+- Coats recolor only the fur's orange hues (`recoat`), so the eyes, ears and nose keep their color.
+- New art: generate from the same base asset so the cat stays the same, add the sheet to the folder and to `CLIPS` in the packer, then map it in `spriteRaw` and `supports`. Every animation starts from the standing pose, so a loop needs enough frames to get going (the 8-frame run did not loop and is unused).
+- Never copy another product's character. Describe an original cat in the prompt.
 
 ## How cursors work
 On Windows, sets are written as `.cur` or `.ani` to the cache, loaded, and passed to `SetSystemCursor`. The registry is never touched, so `SPI_SETCURSORS` restores the user's own set. `cursors.active` marks that pointers are changed. The watchdog process and the next start both check it.
@@ -67,6 +80,7 @@ build/ace_tool film out 0 1.5 6 32   # scenario 0-5, start s, every Nth frame, c
 build/ace_tool acts out 0 6 ; build/ace_tool cast out
 tools/build-web.sh demo.wasm    # engine for src/web/index.html
 build/ace_tool bench x          # drawing time
+python3 tools/pack_sprites.py assets/characters/anime-tabby assets/characters/anime-tabby.acsp   # after changing a sheet
 ```
 Before a release, also run the tests with `-fsanitize=address,undefined`. CI builds Windows x64 and ARM64, runs the unit tests there and under sanitizers on Linux, and runs `tests/windows-system.ps1` on a real desktop.
 
@@ -78,7 +92,8 @@ Update the version in `CMakeLists.txt`, `app.rc`, `windows.nsi` and the Privacy 
 ## Roadmap
 1. Hand testing above, and fixes.
 2. Code signing.
-3. The 13 missing friends, and distinct movement for each.
-4. Studio: all 17 roles, free crop, any-angle rotation.
-5. Character packs (pack format 2).
-6. Lower processor use with the main window open.
+3. More drawn animations for the anime cats: run, standing idle, grooming, drag. Then drawn friends.
+4. The 13 missing classic friends, and distinct movement for each.
+5. Studio: all 17 roles, free crop, any-angle rotation.
+6. Character packs (pack format 2).
+7. Lower processor use with the main window open.

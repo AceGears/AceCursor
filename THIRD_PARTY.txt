@@ -1,3 +1,9 @@
+Anime cat artwork (assets/characters)
+-------------------------------------
+The frames of the anime cats were generated with SpriteCook (spritecook.ai) on the
+project owner's account. Their use is subject to SpriteCook's terms for that account.
+Asset ids: assets/characters/anime-tabby/spritecook-assets.json
+
 AceCursor includes the following open-source components.
 
 

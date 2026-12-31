@@ -56,6 +56,10 @@ public:
     float actTime() const { return t_; }
     float still() const { return still_; }
     const Pose& pose() const { return pose_; }
+    // For characters drawn from frames: which frame to show now.
+    SpriteView sprite() const;
+    // Whether this character has artwork for an action (sprite characters have fewer).
+    static bool supports(Act a, const Species& sp);
     float gaitPhase() const { return phase_; }
     float scale() const { return scale_; }
     bool asleep() const { return act_ == Act::Sleep; }
@@ -84,5 +88,7 @@ private:
     Act lastIdle_ = Act::Stand;
     static constexpr int SPRINGS = 10; struct Spring { float x = 0, v = 0; }; Spring spring_[SPRINGS]; bool sprung_ = false, settling_ = false;
     float bout_ = 0, boutT_ = 9, boutLen_ = 1, nextBout_ = 1.5f;
+    SpriteView spriteRaw() const;
+    float face_ = 1, faceTo_ = 1, fade_ = 1; int lieFrom_ = 0; SpriteView prev_;
 };
 }  // namespace ace

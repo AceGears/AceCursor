@@ -1,0 +1,7 @@
+[{"asset_id":"dc76070e-8121-4583-9872-b351a19bfcbb","label":"anime tabby base A (chosen)"},
+ {"asset_id":"c9db9404-ce01-4774-aec9-1dd8b88005c6","label":"anime tabby base B"},
+ {"asset_id":"94328d2c-48e4-4ca8-9b8d-ad634797c7c2","label":"walk, 12 frames"},
+ {"asset_id":"34c1ca0a-7742-4f5d-9ef7-63fb7308beda","label":"run, 8 frames (starts from standing, not a loop)"},
+ {"asset_id":"15a3140e-6026-48ee-b3e5-6ff525968f87","label":"sit down, 16 frames"},
+ {"asset_id":"0962076a-cefc-46dc-a994-5e25f2c1438b","label":"lie down and sleep, 16 frames"},
+ {"asset_id":"79dfb90b-8994-46bd-9c8d-b6d58268b0f8","label":"paw swat, 12 frames"}]

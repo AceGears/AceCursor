@@ -51,6 +51,8 @@ struct Species {
     float headSize = 1, bodyLen = 1, bodyFat = 1, legLen = 1, snout = 0, cheeks = 1, eyeSize = 1, fluff = 0;
     bool isCat = true;
     float energy = 1;     // scales speed and how often idle play is chosen
+    // Drawn from finished 2D frames (sprite.cpp) instead of the vector rig. The coat values recolor the fur.
+    bool sprite = false; float coatHue = 0, coatSat = 1, coatVal = 1;
 };
 const std::vector<Species>& allSpecies();
 int speciesIndex(const std::string& id);
@@ -65,8 +67,14 @@ struct DrawStyle {
     float opacity = 1;
 };
 // Draws at `ground` (point between the paws). heading: 0 = right, +pi/2 = toward viewer.
+// Which frame of a sprite character to show. With clipB set, the two frames are cross-faded by `mix`.
+enum SpriteClip { ClipWalk, ClipSit, ClipSleep, ClipSwat };
+struct SpriteView { int clip = ClipWalk; float frame = 0; int clipB = -1; float frameB = 0, mix = 0; float face = 1, lift = 0; };
+SpriteView spriteStill(const Pose& p, float heading);   // a reasonable frame when only a pose is known
+int spriteFrames(int clip);
+void drawSprite(plutovg_canvas_t* cv, const Species& sp, const SpriteView& v, V2 ground, float scale, const DrawStyle& st);
 void drawCharacter(plutovg_canvas_t* cv, const Species& sp, const Pose& p, float heading,
-                   V2 ground, float scale, const DrawStyle& st);
+                   V2 ground, float scale, const DrawStyle& st, const SpriteView* view = nullptr);
 // Position of a paw / the nose relative to the ground point, for hotspot attachment and tests.
 V2 pawPosition(const Species& sp, const Pose& p, float heading, int paw, float scale);
 }  // namespace ace

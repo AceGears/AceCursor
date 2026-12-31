@@ -26,7 +26,7 @@ Section "AceCursor"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\AceCursor.lnk" "$INSTDIR\AceCursor.exe"
   WriteRegStr HKCU "${UN}" "DisplayName" "AceCursor"
-  WriteRegStr HKCU "${UN}" "DisplayVersion" "0.3.0"
+  WriteRegStr HKCU "${UN}" "DisplayVersion" "0.4.0"
   WriteRegStr HKCU "${UN}" "Publisher" "AceGears"
   WriteRegStr HKCU "${UN}" "DisplayIcon" "$INSTDIR\AceCursor.exe"
   WriteRegStr HKCU "${UN}" "UninstallString" '"$INSTDIR\Uninstall.exe"'

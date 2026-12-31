@@ -3,7 +3,7 @@
 <meta name="claude:search" content="A playable preview of the AceCursor desktop companion. Drag a finger or move the mouse and an animated cat chases it, swats when tapped, then sits, lies down and sleeps when left alone. Pick from twelve cats and seven other animals, play single animations and switch on trail effects. A bright berry and pink room with a window. Similar to the classic Neko desktop cat.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap">
-<style>
+<style>[hidden]{display:none!important}
 :root{--wall:#4b2354;--floor:#eab4cf;--ink:#fff3fa;--lemon:#ffe257;--deep:#2f1336;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--wall);color:var(--ink);font:500 16px/1.5 Fredoka,system-ui,sans-serif;overflow-x:clip}
@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webki
 <script>
 {
 const $=i=>document.getElementById(i),room=$('room'),cv=$('stage'),g=cv.getContext('2d');
-const acts=[['Wash face',17],['Lick paw',16],['Yawn',18],['Stretch',19],['Scratch',20],['Look around',21],['Hop',22],['Chase tail',23],['Roll over',24],['Pounce',9],['Tilt head',10],['Sleep',5]];
+const acts=[['Sit',3],['Wash face',17],['Lick paw',16],['Yawn',18],['Stretch',19],['Scratch',20],['Look around',21],['Hop',22],['Chase tail',23],['Roll over',24],['Pounce',9],['Tilt head',10],['Sleep',5]];
 const fx=[['Hearts',4],['Paw prints',3],['Sparkles',5],['Rainbow',10],['Neon',11],['Leaves',9],['Snow',8],['Embers',7],['Sparks',1],['Lightning',6],['Bubbles of light',2],['Smoke',13]];
 const bytes=Uint8Array.from(atob('@@WASM@@'),c=>c.charCodeAt(0));
 WebAssembly.instantiate(bytes,{wasi_snapshot_preview1:new Proxy({},{get:()=>()=>0})}).then(({instance})=>{
@@ -48,7 +48,7 @@ const at=e=>{const r=cv.getBoundingClientRect();x.move(Math.max(20,Math.min(W-20
 let tap=0;cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);at(e);const n=performance.now();x.down(n-tap<320?1:0);tap=n;held=true});
 cv.addEventListener('pointermove',at);for(const t of ['pointerup','pointercancel'])cv.addEventListener(t,()=>{held=false;x.up()});
 if(matchMedia('(hover:hover)').matches)$('tip').textContent='Move the mouse around. Click to make it swat.';
-const cast=$('cast');const show=i=>{who=i;x.pick(i);$('nm').textContent=str(x.name(i));$('mood').textContent=str(x.mood(i));[...cast.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))};
+const cast=$('cast');const show=i=>{who=i;x.pick(i);[...$('acts').children].forEach((b,k)=>b.hidden=!x.can(i,acts[k][1]));$('nm').textContent=str(x.name(i));$('mood').textContent=str(x.mood(i));[...cast.children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i))};
 for(let i=0;i<x.count();i++){const b=document.createElement('button'),c=document.createElement('canvas');c.width=c.height=156;put(c.getContext('2d'),x.thumb(i,156),156,156);b.append(c,document.createTextNode(str(x.name(i))));b.onclick=()=>show(i);cast.append(b)}
 show(0);
 for(const [n,a] of acts){const b=document.createElement('button');b.textContent=n;b.onclick=()=>{x.play(a);room.scrollIntoView({block:'nearest',behavior:'smooth'})};$('acts').append(b)}

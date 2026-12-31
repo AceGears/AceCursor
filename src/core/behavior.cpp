@@ -111,7 +111,9 @@ Pose Character::sample(Act a, float t, float speed, float phase, const Species& 
 }
 
 void Character::begin(Act a) {
-    Act was = act_; from_ = pose_; blendT_ = 0; act_ = a; t_ = 0;
+    Act was = act_;
+    if (allSpecies()[species_].sprite) { prev_ = spriteRaw(); fade_ = 0; lieFrom_ = was == Act::Sit ? 5 : was == Act::Lie || was == Act::Sleep ? 9 : 0; }
+    from_ = pose_; blendT_ = 0; act_ = a; t_ = 0;
     switch (a) {
         case Act::SwatL: case Act::SwatR: case Act::Pounce: blendLen_ = .08f; break;
         case Act::Move: blendLen_ = (was == Act::Sit || was == Act::Lie || was == Act::Sleep) ? .46f : .24f; break; case Act::Brake: case Act::Hold: case Act::Drag: case Act::Hop: blendLen_ = .16f; break;
@@ -126,6 +128,7 @@ void Character::begin(Act a) {
 
 void Character::chooseIdle(const Motion& m) {
     const Species& sp = allSpecies()[species_];
+    if (sp.sprite) return;      // no artwork for idle play yet: it sits, lies down and sleeps
     struct W { Act a; float w; };
     std::vector<W> c;
     if (act_ == Act::Stand) c = {{Act::Curious, 2}, {Act::Stretch, 1.5f}, {Act::Hop, .8f * sp.energy}, {Act::ChaseTail, .35f * sp.energy}};
@@ -139,6 +142,10 @@ void Character::chooseIdle(const Motion& m) {
 void Character::update(float dt, const Pointer& ptr, const Motion& m, Mode mode) {
     dt = clampf(dt, 0, .1f); const Species& sp = allSpecies()[species_];
     scale_ = m.size; clock_ += dt; float adt = dt * m.animSpeed;
+    if (allSpecies()[species_].sprite) {      // a drawn cat faces left or right, and turns by flipping quickly
+        fade_ = std::min(1.f, fade_ + dt / .11f); float c = cosf(heading_); if (std::fabs(c) > .22f) faceTo_ = c > 0 ? 1.f : -1.f;
+        face_ = face_ < faceTo_ ? std::min(faceTo_, face_ + dt * 15) : std::max(faceTo_, face_ - dt * 15);
+    }
     if (!started_) { teleport(ptr.pos + V2{m.followDistance, m.followDistance * .5f}); lastPtr_ = ptr.pos; }
 
     V2 pd = ptr.pos - lastPtr_; lastPtr_ = ptr.pos; float pv0 = dt > 0 ? len(pd) / dt : 0;
@@ -204,7 +211,8 @@ void Character::update(float dt, const Pointer& ptr, const Motion& m, Mode mode)
 
     // --- pose ---
     float gait = clampf(speedSm_ < 120 ? speedSm_ / 120 * .55f : .55f + (speedSm_ - 120) / 260, 0, 2);
-    Gait g = gaitFor(gait); phase_ += ground / std::max(.2f, scale_) / (g.stride * lerp(1, sp.legLen, .7f) / g.duty); phase_ -= std::floor(phase_);
+    Gait g = gaitFor(gait); // The drawn walk covers 40.5 units a cycle (measured from its planted paws); faster travel stretches it.
+    phase_ += ground / std::max(.2f, scale_) / (sp.sprite ? lerp(40.5f, 66, clampf(gait / 2, 0, 1)) : g.stride * lerp(1, sp.legLen, .7f) / g.duty); phase_ -= std::floor(phase_);
     Pose p = sample(act_, t_, gait, phase_, sp);
     if (!moving && t_ < dt * 2) mirror_ = std::cos(heading_) < 0;
     if (mirror_ && oneSided(act_)) p = mirrored(p);
@@ -246,7 +254,40 @@ void Character::update(float dt, const Pointer& ptr, const Motion& m, Mode mode)
     sprung_ = true;
 }
 
+bool Character::supports(Act a, const Species& sp) {
+    if (!sp.sprite) return true;
+    switch (a) { case Act::Stand: case Act::Move: case Act::Brake: case Act::Sit: case Act::Lie: case Act::Sleep: case Act::Wake: case Act::SwatL: case Act::SwatR: case Act::Pounce: return true; default: return false; }
+}
+// Frames are held, as in drawn animation, rather than blended into each other: blending two drawings
+// of a leg shows two legs. Only a change of action cross-fades.
+SpriteView Character::spriteRaw() const {
+    SpriteView v; v.face = face_; v.lift = pose_.lift;
+    switch (act_) {
+        case Act::Move: v.clip = ClipWalk; v.frame = std::floor(phase_ * spriteFrames(ClipWalk)); break;
+        case Act::Sit: case Act::Lick: case Act::FaceWash: case Act::Yawn: case Act::Scratch: case Act::LookAround: {
+            v.clip = ClipSit; float k = std::fmod(std::max(0.f, t_ - 2.5f), 5.f);      // every few seconds the last second replays: a blink, a tail flick
+            v.frame = t_ < 2.5f ? std::min(15.f, t_ * 13) : k < .9f ? 8 + k * 8 : 15; break; }
+        case Act::Lie: case Act::RollOver: v.clip = ClipSleep; v.frame = std::min(9.f, lieFrom_ + t_ * 8); break;
+        case Act::Sleep: v.clip = ClipSleep; v.frame = std::min(15.f, lieFrom_ + t_ * 8); break;
+        case Act::Wake: v.clip = ClipSleep; v.frame = std::max(0.f, 15 - t_ / duration(Act::Wake) * 15); break;
+        // Drawing 6 of the swat has a smeared tail, so both orders skip it.
+        case Act::SwatL: case Act::SwatR: { static const int order[] = {3, 4, 5, 7, 8, 9}; v.clip = ClipSwat; v.frame = (float)order[std::min(5, (int)(t_ / duration(act_) * 6))]; break; }
+        case Act::Pounce: { static const int order[] = {1, 2, 3, 4, 5, 7, 8, 9, 10, 11}; v.clip = ClipSwat; v.frame = (float)order[std::min(9, (int)(t_ / duration(act_) * 10))]; break; }
+        default: break;      // standing: the first walk frame
+    }
+    return v;
+}
+SpriteView Character::sprite() const {
+    SpriteView v = spriteRaw(); if (fade_ >= 1) return v;
+    if (prev_.clip == v.clip && std::floor(prev_.frame) == std::floor(v.frame)) return v;
+    SpriteView o = prev_; o.clipB = v.clip; o.frameB = v.frame; o.mix = smooth(fade_); o.face = v.face; o.lift = v.lift; return o;
+}
 int Character::suggestedFps(int maxFps) const {
+    if (allSpecies()[species_].sprite) {      // drawings change about 12 times a second; only travel and turning need more
+        if (act_ == Act::Move || act_ == Act::Drag || act_ == Act::Hold || act_ == Act::Hop || fade_ < 1 || face_ != faceTo_ || still_ < .3f) return maxFps;
+        if (act_ == Act::Sleep && t_ > 2) return std::min(maxFps, 4);
+        return std::min(maxFps, 16);
+    }
     // Full rate whenever something visibly moves; a slow tick when only breathing is left.
     if (act_ == Act::Move || act_ == Act::Drag || act_ == Act::Hold || blendT_ < 1) return maxFps;
     if (duration(act_) < 1e8f || settling_ || blink_ < 1 || ear_ < 1 || still_ < .6f) return std::min(maxFps, 60);
@@ -255,6 +296,10 @@ int Character::suggestedFps(int maxFps) const {
     return std::min(maxFps, 20);
 }
 void Character::bounds(float s, int& l, int& t, int& w, int& h) { l = -(int)std::ceil(102 * s) - 6; w = -2 * l; t = -(int)std::ceil(108 * s) - 6; h = (int)std::ceil(146 * s) + 12; }
-void Character::drawAt(plutovg_canvas_t* c, V2 g, float s, const DrawStyle& st) const { drawCharacter(c, allSpecies()[species_], pose_, heading_, g, s, st); }
+void Character::drawAt(plutovg_canvas_t* c, V2 g, float s, const DrawStyle& st) const {
+    const Species& sp = allSpecies()[species_];
+    if (sp.sprite) { SpriteView v = sprite(); drawCharacter(c, sp, pose_, heading_, g, s, st, &v); return; }
+    drawCharacter(c, sp, pose_, heading_, g, s, st);
+}
 void Character::draw(plutovg_canvas_t* c, V2 o, float dpi, const DrawStyle& st) const { drawAt(c, pos_ - o, scale_ * dpi, st); }
 }  // namespace ace

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.21)
-project(AceCursor VERSION 0.3.0 LANGUAGES C CXX)
+project(AceCursor VERSION 0.4.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
@@ -23,8 +23,13 @@ set(FONT_CPP ${CMAKE_BINARY_DIR}/fonts.cpp)
 add_custom_command(OUTPUT ${FONT_CPP}
   COMMAND ${CMAKE_COMMAND} -DOUT=${FONT_CPP} -DDIR=${CMAKE_SOURCE_DIR}/assets/fonts -P ${CMAKE_SOURCE_DIR}/tools/embed.cmake
   DEPENDS tools/embed.cmake assets/fonts/Display.ttf assets/fonts/Body.ttf assets/fonts/BodyBold.ttf)
+# So are the drawn character frames (built by tools/pack_sprites.py).
+set(SPRITE_CPP ${CMAKE_BINARY_DIR}/sprites.cpp)
+add_custom_command(OUTPUT ${SPRITE_CPP}
+  COMMAND ${CMAKE_COMMAND} -DIN=${CMAKE_SOURCE_DIR}/assets/characters/anime-tabby.acsp -DNAME=sprite_anime_tabby -DOUT=${SPRITE_CPP} -P ${CMAKE_SOURCE_DIR}/tools/embed-file.cmake
+  DEPENDS tools/embed-file.cmake assets/characters/anime-tabby.acsp)
 file(GLOB CORE src/core/*.cpp src/ui/*.cpp)
-add_library(core STATIC ${CORE} ${FONT_CPP})
+add_library(core STATIC ${CORE} ${FONT_CPP} ${SPRITE_CPP})
 target_include_directories(core PUBLIC src SYSTEM PUBLIC third_party/json third_party/stb)
 target_link_libraries(core PUBLIC vendor)
 

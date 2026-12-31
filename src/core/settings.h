@@ -7,7 +7,7 @@ namespace ace {
 struct Sound { bool on = false; float master = .6f, voice = .8f, purr = .7f, taps = .6f, click = .5f, frequency = .5f; };
 struct Look {                       // everything a profile stores
     Mode mode = Mode::Companion;
-    std::string cursor = "marmalade", character = "orange-tabby";
+    std::string cursor = "marmalade", character = "anime-mikan";
     bool replaceCursor = false;     // also use the chosen cursor set while a companion is out
     CursorLook look; Motion motion; DrawStyle body; bool effects = true; std::array<FxCfg, FX_COUNT> fx; Sound sound;
     int fps = 60; Look();
