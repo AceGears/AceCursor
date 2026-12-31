@@ -10,7 +10,7 @@ Last updated for 0.3.0. Windows only: the Mac version was dropped. "Tested" mean
 | 12 cats: walk, trot, run, clicks, scroll, hold, drag, idle play, sleep, wake | Tested | Unit tests for each reaction and the rest sequence |
 | Real-cat proportions drawn in an anime style: line art, cel shading, large eyes. Jointed legs, sprung tail, ears and head, eased transitions (0.3.0) | Reviewed by eye | Frame-by-frame sheets from `ace_tool film`, `acts` and `cast`, and the web playground. Not yet judged on a real Windows desktop |
 | Planted paws don't slide | Tested | At most 0.17 px a frame at 30, 60 and 144 fps |
-| Timing fast frames to the screen refresh (`DwmGetCompositionTimingInfo`; it only moves our own wake-up time) | Built | Compiles for x64 and ARM64. Frame rate is read from the CI run. Smoothness on a real monitor not judged |
+| Timing fast frames to the screen refresh (`DwmGetCompositionTimingInfo`; it only moves our own wake-up time) | Built | On the CI desktop the app held 64 frames a second, that display's rate. Smoothness on a real monitor not judged |
 | Import and export: PNG, APNG, GIF, WebP, CUR, ANI, sprite sheets, packs. Import only: SVG, JPEG, BMP, ICO | Tested, except JPEG, BMP and ICO | Round-trip tests, plus 6,000 damaged files under a memory checker |
 | Settings, profiles, favorites, collections, custom cursors | Tested | Unit tests, including damaged settings files |
 | Every page of the interface | Tested for crashes | 5,200 random clicks and keys. Layout reviewed at 980 x 660 and 1180 x 760 |
@@ -28,5 +28,6 @@ Last updated for 0.3.0. Windows only: the Mac version was dropped. "Tested" mean
 - **Studio.** It edits the normal pointer. The other 16 roles of a custom cursor come from a built-in set. Cropping is automatic trimming only, and rotation is in quarter turns.
 - **Pointer reactions.** A Windows pointer image can't react to a click or hover. Click effects and characters do that instead.
 - **Drag to organize** works for reordering favorites and collections, not for the main library.
+- **Processor use.** Measured on the CI desktop: the cat asleep costs 0.7% and lying up to 2.0%, against a 0.5% idle target, and the main window open costs about 18.5% against 3%. Background use while the cat is active (2.4%) is within target. Details in `docs/PERFORMANCE.md`.
 - **Signing.** Installers aren't signed, so Windows SmartScreen will warn.
 - **Updates.** There's no updater.
