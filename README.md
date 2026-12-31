@@ -19,4 +19,4 @@ cmake --build build --config Release
 
 Needs CMake 3.21 and Visual Studio 2022. Nothing else to install. To cross-compile from Linux: `pip install ziglang`, then `tools/cross-windows.sh x86_64`.
 
-Every push builds the installers: open the run under Actions and look for Artifacts. To publish, create a release on GitHub with a new tag like `v0.1.0`. The build adds the installers to it a few minutes later.
+Every push builds the installers: open the run under Actions and look for Artifacts. To publish, create a release on GitHub with a new tag like `v0.2.0`. The build adds the installers to it a few minutes later.

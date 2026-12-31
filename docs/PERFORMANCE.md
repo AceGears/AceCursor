@@ -2,21 +2,22 @@
 
 Numbers come from the app's own counters (`ACECURSOR_BENCH=1` prints one line a second). Processor use is a share of the whole machine.
 
-**Windows**, GitHub runner, 4 virtual processors, no graphics card, 0.1.0:
+**Windows** build 26100, GitHub runner, 4 virtual processors, no graphics card, 0.2.0:
 
 | Situation | Processor | Private memory | Frames a second |
 |---|---|---|---|
 | Animated cursor set, no character | 0.00% | 2.8 MB | 10 checks |
-| Cat asleep | 0 to 0.4% | 2.7 MB | 10 |
-| Cat sitting or lying | 0.4 to 1.2% | 2.7 MB | 15 |
-| Cat playing | 2.3 to 2.7% | 2.7 MB | 59 |
-| Main window open, scene playing | 4.8 to 9.2% | 5.5 MB | 50 to 60 |
+| Cat asleep | 0 to 0.7% | 2.2 MB | 12 to 40 |
+| Cat lying, tail still | 0.8% | 2.2 MB | 22 to 26 |
+| Cat sitting, tail swishing | 1.2% | 2.2 MB | 59 |
+| Cat playing | 1.6% | 2.3 MB | 59 |
+| Main window open, scene playing | 9.3 to 11.3% | 5.8 MB | 59 |
 
-Working set was 12.6 MB in the background and 21.3 MB with the window open.
+Working set was 12.4 MB in the background and 21.5 MB with the window open. Drawing the cat took 0.7 to 1.1 ms a frame.
 
 | Target | Result |
 |---|---|
-| Idle below 0.5% | Met while asleep. Sitting peaks at 1.2% on this runner |
+| Idle below 0.5% | Met only part of the time asleep (0 to 0.7%). Sitting is 1.2% |
 | Active below 3% | Met in the background. Not met with the main window open |
 | Memory below 100 MB | Met |
 | 60 fps | Met |
