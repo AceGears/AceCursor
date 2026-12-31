@@ -237,7 +237,8 @@ void Character::update(float dt, const Pointer& ptr, const Motion& m, Mode mode)
     for (int i = 0; i < SPRINGS; i++) {
         float target = pose_.*fs[i].f; Spring& q = spring_[i]; if (!sprung_) q = {target, 0};
         for (int k = 0; k < steps; k++) { q.v += (fs[i].w * fs[i].w * (target - q.x) - 2 * fs[i].z * fs[i].w * q.v) * h; q.x += q.v * h; }
-        if (std::fabs(q.v) > .02f || std::fabs(target - q.x) > .004f) settling_ = true;
+        // Breathing moves `squash` all the time, so it doesn't count as still settling.
+        if (fs[i].f != &Pose::squash && (std::fabs(q.v) > .03f || std::fabs(target - q.x) > .004f)) settling_ = true;
         pose_.*fs[i].f = q.x;
     }
     sprung_ = true;
